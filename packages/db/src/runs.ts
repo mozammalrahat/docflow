@@ -97,7 +97,8 @@ export async function failRun(db: Db, claim: Claim, error: RunError): Promise<bo
 export async function releaseRun(db: Db, claim: Claim): Promise<boolean> {
   const n = await db.$executeRaw`
     UPDATE extraction_runs
-       SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL, max_attempts = max_attempts + 1
+       SET status = 'queued', lease_owner = NULL, lease_expires_at = NULL, max_attempts = max_attempts + 1,
+           last_dispatched_at = NULL
      WHERE id = ${claim.runId}::uuid AND status = 'extracting' AND attempt = ${claim.attempt}`;
   return n === 1;
 }
@@ -342,7 +343,7 @@ export async function reconcile(
              error_code = CASE WHEN attempt < max_attempts THEN error_code ELSE 'WORKER_LOST' END,
              error_message = CASE WHEN attempt < max_attempts THEN error_message
                                   ELSE 'The worker stopped responding during extraction' END,
-             lease_owner = NULL, lease_expires_at = NULL
+             lease_owner = NULL, lease_expires_at = NULL, last_dispatched_at = NULL
        WHERE status = 'extracting' AND lease_expires_at < now()
       RETURNING id, status::text AS status`;
 

@@ -22,6 +22,8 @@
   },
   "dependencies": {
     "@app/core": "workspace:*",
-    "unpdf": "^2.2.3"
+    "@google/genai": "^3.6.1",
+    "unpdf": "^2.2.3",
+    "zod": "^4.1.12"
   }
 }

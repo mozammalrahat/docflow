@@ -9,12 +9,19 @@
     "start": "node --enable-source-maps dist/main.js",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src test",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests --exclude \"test/integration/**\"",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@app/core": "workspace:*",
+    "@app/db": "workspace:^",
     "@app/extraction": "workspace:*",
     "@app/queue": "workspace:*",
-    "pino": "^9.5.0"
+    "bullmq": "^5.81.6",
+    "pino": "^9.5.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "ioredis": "^5"
   }
 }

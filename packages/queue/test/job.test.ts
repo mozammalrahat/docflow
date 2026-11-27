@@ -13,3 +13,21 @@ describe('extraction job payload', () => {
     ).toThrow();
   });
 });
+
+describe('redisConnection', () => {
+  it('parses REDIS_URL into ioredis options BullMQ workers accept', async () => {
+    const { redisConnection } = await import('../src/index.js');
+    expect(redisConnection('redis://:s%40cret@redis:6380/2')).toEqual({
+      host: 'redis',
+      port: 6380,
+      password: 's@cret',
+      db: 2,
+      maxRetriesPerRequest: null,
+    });
+    expect(redisConnection('redis://localhost')).toEqual({
+      host: 'localhost',
+      port: 6379,
+      maxRetriesPerRequest: null,
+    });
+  });
+});

@@ -4,25 +4,25 @@
   "globalEnv": ["NODE_ENV"],
   "tasks": {
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "generate"],
       "inputs": ["src/**", "package.json", "tsconfig*.json", "index.html", "vite.config.ts"],
       "outputs": ["dist/**"]
     },
     "typecheck": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "generate"],
       "inputs": ["src/**", "test/**", "package.json", "tsconfig*.json"]
     },
     "lint": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "generate"],
       "inputs": ["src/**", "test/**", "package.json"]
     },
     "test": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "generate"],
       "inputs": ["src/**", "test/**", "package.json", "vitest.config.ts"],
       "outputs": []
     },
     "test:integration": {
-      "dependsOn": ["^build"],
+      "dependsOn": ["^build", "generate"],
       "cache": false,
       "env": ["DATABASE_URL", "REDIS_URL"]
     },
@@ -30,6 +30,10 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
+    },
+    "generate": {
+      "inputs": ["prisma/schema.prisma"],
+      "outputs": ["generated/**"]
     }
   }
 }
