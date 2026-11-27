@@ -5,3 +5,5 @@ fixtures
 docs
 jd.md
 README.md
+packages/db/generated
+packages/db/prisma/migrations

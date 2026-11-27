@@ -9,7 +9,7 @@ x-node-app: &node-app
     DATABASE_URL: postgres://app:app@postgres:5432/app
     REDIS_URL: redis://redis:6379
   depends_on:
-    postgres: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
     redis: { condition: service_healthy }
 
 services:
@@ -37,6 +37,15 @@ services:
       timeout: 3s
       retries: 30
     restart: unless-stopped
+
+  # Applies migrations and seeds v1 of the fixtures, then exits. api/worker start only after it succeeds.
+  migrate:
+    build: { context: ., dockerfile: docker/Dockerfile, target: migrate, args: { APP: '@app/db' } }
+    environment:
+      DATABASE_URL: postgres://app:app@postgres:5432/app
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: 'no'
 
   api:
     <<: *node-app

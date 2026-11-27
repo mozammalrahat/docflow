@@ -1,0 +1,216 @@
+// Postgres is the system of record for documents, versions, extraction outcomes and reviews.
+// Redis only ever carries `{ runId }`; every state transition below happens here.
+//
+// Constraints Prisma can't express (partial unique index, CHECKs) are hand-written in the
+// migration SQL — see prisma/migrations/*_init/migration.sql.
+
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../generated/client"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DocType {
+  invoice
+  lease
+  market_report
+}
+
+enum FieldType {
+  string
+  date
+  money
+  number
+  percent
+}
+
+enum RunStatus {
+  queued
+  extracting
+  succeeded
+  failed
+  superseded
+}
+
+enum ChangeKind {
+  initial
+  unchanged
+  changed
+  added
+}
+
+enum ReviewState {
+  pending
+  approved
+  corrected
+}
+
+enum ReviewAction {
+  approve
+  correct
+}
+
+enum ReviewSource {
+  human
+  carry_over
+}
+
+model Document {
+  id               String   @id
+  type             DocType
+  title            String
+  currentVersionId String?  @unique @map("current_version_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  versions       DocumentVersion[] @relation("DocumentVersions")
+  currentVersion DocumentVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+
+  @@index([createdAt])
+  @@map("documents")
+}
+
+model DocumentVersion {
+  id            String   @id @default(uuid()) @db.Uuid
+  documentId    String   @map("document_id")
+  versionNo     Int      @map("version_no")
+  fileSha256    String   @map("file_sha256")
+  fileName      String?  @map("file_name")
+  /// Immutable once written. Evidence for this version is validated against exactly this text.
+  parsedText    String?  @map("parsed_text")
+  parserVersion String?  @map("parser_version")
+  pageCount     Int?     @map("page_count")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  document       Document         @relation("DocumentVersions", fields: [documentId], references: [id])
+  currentOf      Document?        @relation("CurrentVersion")
+  file           DocumentFile?
+  runs           ExtractionRun[]
+  values         ExtractedValue[]
+
+  @@unique([documentId, versionNo])
+  @@map("document_versions")
+}
+
+/// PDF bytes live apart from version metadata so listing versions never drags blobs along.
+model DocumentFile {
+  versionId String @id @map("version_id") @db.Uuid
+  bytes     Bytes
+  mimeType  String @map("mime_type")
+  sizeBytes Int    @map("size_bytes")
+
+  version DocumentVersion @relation(fields: [versionId], references: [id])
+
+  @@map("document_files")
+}
+
+/// The job ledger. A run row IS the outbox record: Redis jobs are re-derived from it.
+model ExtractionRun {
+  id               String    @id @default(uuid()) @db.Uuid
+  versionId        String    @map("version_id") @db.Uuid
+  status           RunStatus @default(queued)
+  /// Incremented on every claim; doubles as the fencing token for commits and heartbeats.
+  attempt          Int       @default(0)
+  maxAttempts      Int       @default(3) @map("max_attempts")
+  leaseOwner       String?   @map("lease_owner")
+  leaseExpiresAt   DateTime? @map("lease_expires_at") @db.Timestamptz(3)
+  lastDispatchedAt DateTime? @map("last_dispatched_at") @db.Timestamptz(3)
+  errorCode        String?   @map("error_code")
+  errorMessage     String?   @map("error_message")
+  model            String?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  startedAt        DateTime? @map("started_at") @db.Timestamptz(3)
+  finishedAt       DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  version  DocumentVersion  @relation(fields: [versionId], references: [id])
+  llmCalls LlmCall[]
+  values   ExtractedValue[]
+
+  @@index([versionId, createdAt])
+  @@map("extraction_runs")
+}
+
+/// Full prompt and raw response per attempt, so every extraction is debuggable after the fact.
+model LlmCall {
+  id           String   @id @default(uuid()) @db.Uuid
+  runId        String   @map("run_id") @db.Uuid
+  attempt      Int
+  model        String
+  request      Json
+  response     Json?
+  error        String?
+  inputTokens  Int?     @map("input_tokens")
+  outputTokens Int?     @map("output_tokens")
+  latencyMs    Int      @map("latency_ms")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  run ExtractionRun @relation(fields: [runId], references: [id])
+
+  @@index([runId])
+  @@map("llm_calls")
+}
+
+/// Immutable LLM output (after evidence validation). Reviews never modify it — they sit beside it.
+model ExtractedValue {
+  id              String      @id @default(uuid()) @db.Uuid
+  versionId       String      @map("version_id") @db.Uuid
+  runId           String      @map("run_id") @db.Uuid
+  fieldKey        String      @map("field_key")
+  fieldType       FieldType   @map("field_type")
+  position        Int
+  rawValue        String?     @map("raw_value")
+  normalizedValue String?     @map("normalized_value")
+  evidence        String?
+  evidenceStart   Int?        @map("evidence_start")
+  evidenceEnd     Int?        @map("evidence_end")
+  isGap           Boolean     @map("is_gap")
+  gapReason       String?     @map("gap_reason")
+  gapDetail       String?     @map("gap_detail")
+  consistency     String?
+  changeKind      ChangeKind  @map("change_kind")
+  previousValueId String?     @map("previous_value_id") @db.Uuid
+  /// Denormalised from the latest review (same transaction) for O(1) progress queries.
+  reviewState     ReviewState @default(pending) @map("review_state")
+  reviewCarried   Boolean     @default(false) @map("review_carried")
+  latestReviewId  String?     @unique @map("latest_review_id") @db.Uuid
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  version       DocumentVersion  @relation(fields: [versionId], references: [id])
+  run           ExtractionRun    @relation(fields: [runId], references: [id])
+  previousValue ExtractedValue?  @relation("ValueLineage", fields: [previousValueId], references: [id])
+  nextValues    ExtractedValue[] @relation("ValueLineage")
+  reviews       ValueReview[]    @relation("ValueReviews")
+  latestReview  ValueReview?     @relation("LatestReview", fields: [latestReviewId], references: [id])
+
+  /// Extracting the same version twice can never duplicate values, whatever the code path.
+  @@unique([versionId, fieldKey])
+  @@map("extracted_values")
+}
+
+/// Append-only review history. Never updated, never deleted.
+model ValueReview {
+  id                  String       @id @default(uuid()) @db.Uuid
+  valueId             String       @map("value_id") @db.Uuid
+  action              ReviewAction
+  correctedValue      String?      @map("corrected_value")
+  note                String?
+  reviewer            String       @default("reviewer")
+  source              ReviewSource
+  carriedFromReviewId String?      @map("carried_from_review_id") @db.Uuid
+  /// Idempotency key: a double-clicked review is stored once.
+  clientRequestId     String?      @unique @map("client_request_id")
+  createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  value        ExtractedValue  @relation("ValueReviews", fields: [valueId], references: [id])
+  latestOf     ExtractedValue? @relation("LatestReview")
+  carriedFrom  ValueReview?    @relation("ReviewLineage", fields: [carriedFromReviewId], references: [id])
+  carriedTo    ValueReview[]   @relation("ReviewLineage")
+
+  @@index([valueId, createdAt])
+  @@map("value_reviews")
+}
