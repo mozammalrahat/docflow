@@ -9,12 +9,20 @@
     "start": "node --enable-source-maps dist/main.js",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src test",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests --exclude \"test/integration/**\"",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@app/contracts": "workspace:*",
     "@app/core": "workspace:*",
+    "@app/db": "workspace:^",
     "@app/queue": "workspace:*",
-    "fastify": "^5.2.0"
+    "@fastify/multipart": "^10.1.9",
+    "bullmq": "^5",
+    "fastify": "^5.2.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "ioredis": "^5"
   }
 }

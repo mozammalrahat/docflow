@@ -1,4 +1,5 @@
 import { Queue, type ConnectionOptions, type JobsOptions } from 'bullmq';
+import type { Redis, RedisOptions } from 'ioredis';
 import { z } from 'zod';
 
 /**
@@ -17,7 +18,7 @@ export function parseExtractionJob(data: unknown): ExtractionJob {
 export type ExtractionQueue = Queue<ExtractionJob, void, 'extract'>;
 
 /** Parse REDIS_URL into ioredis options. `maxRetriesPerRequest: null` is required by BullMQ workers. */
-export function redisConnection(url: string): ConnectionOptions {
+export function redisConnection(url: string, overrides: Partial<RedisOptions> = {}): RedisOptions {
   const u = new URL(url);
   return {
     host: u.hostname,
@@ -26,6 +27,7 @@ export function redisConnection(url: string): ConnectionOptions {
     ...(u.username ? { username: decodeURIComponent(u.username) } : {}),
     ...(u.pathname.length > 1 ? { db: Number(u.pathname.slice(1)) } : {}),
     maxRetriesPerRequest: null,
+    ...overrides,
   };
 }
 
@@ -59,4 +61,14 @@ export async function dispatchRun(queue: ExtractionQueue, runId: string): Promis
   }
   await queue.add('extract', { runId }, { ...JOB_OPTIONS, jobId: runId });
   return 'added';
+}
+
+/** True when the queue's Redis connection answers PING. */
+export async function pingQueue(queue: ExtractionQueue): Promise<boolean> {
+  try {
+    const client = (await queue.client) as unknown as Redis;
+    return (await client.ping()) === 'PONG';
+  } catch {
+    return false;
+  }
 }
