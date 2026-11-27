@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+dist
+coverage
+fixtures
+docs
+jd.md
+README.md
