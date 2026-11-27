@@ -1,11 +1,8 @@
-import type { FieldSpec } from '@app/core';
+import type { FieldSpec, LlmCandidate } from '@app/core';
 
-/** One field as returned by an LLM, before any validation. */
-export interface LlmField {
+/** One field as returned by an LLM, before any validation (see validateField in @app/core). */
+export interface LlmField extends LlmCandidate {
   field: string;
-  value: string | null;
-  evidence: string | null;
-  gap_reason: string | null;
 }
 
 export interface ExtractInput {
