@@ -225,8 +225,10 @@ in history as "superseded", and v2 carries over from the last version that _did_
 byte-identical content to the current version is deduplicated (`200`, no new version).
 
 **Reviews only on the current version.** Older versions are read-only history (`409
-VERSION_NOT_CURRENT`). Commit and review both take the document row lock, so a review made while v2
-is extracting is included in v2's carry-over.
+VERSION_NOT_CURRENT`). Uploading a version, committing an extraction and reviewing all take the
+document row lock, so a review either lands before v2 becomes current (and is carried over to it)
+or is refused; it is never silently lost between versions. While v2 is extracting there is nothing
+to review yet: v1 is read-only and v2's values arrive within seconds.
 
 **Corrections: an annotation beside the value** (see Schema).
 

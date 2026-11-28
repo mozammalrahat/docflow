@@ -13,10 +13,24 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | How the code is split and which package may use which       | [03 — Components & modules](03-components-modules.md)        |
 | What is stored, and which constraint protects which promise | [04 — Data model](04-data-model.md)                          |
 | Every status a run, document, version and value can be in   | [05 — State machines](05-state-machines.md)                  |
-| Each HTTP request, step by step                             | `flows/R1`–`R9` _(phase B)_                                  |
+| Each HTTP request, step by step                             | [Request flows](#request-flows) below                        |
 | Workers, reconciler, startup and shutdown                   | `flows/B1`–`B7`, `U1`–`U2` _(phase C)_                       |
 | What happens when something breaks                          | `failures/F1`–`F7` _(phase D)_                               |
 | All locks, timeouts, invariants and decisions in one place  | `cross-cutting/X1`–`X5` _(phase E)_                          |
+
+## Request flows
+
+| Flow                                                  | Request                                       | What to look for                                                       |
+| ----------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
+| [R1 — Upload a document](flows/R1-upload-document.md) | `POST /documents`                             | One transaction, response before Redis, dispatch after commit          |
+| [R2 — Upload a version](flows/R2-upload-version.md)   | `POST /documents/:id/versions`                | Dedupe vs new version vs supersede, all under one row lock             |
+| [R3 — List documents](flows/R3-list-documents.md)     | `GET /documents`                              | Derived status, adaptive polling                                       |
+| [R4 — Document detail](flows/R4-get-document.md)      | `GET /documents/:id`, `…/versions/:n`         | How values, quotes, history and previous values are assembled          |
+| [R5 — Original PDF](flows/R5-get-file.md)             | `GET /documents/:id/versions/:n/file`         | **Security finding** on the served content type                        |
+| [R6 — Progress](flows/R6-get-progress.md)             | `GET /documents/:id/progress`                 | Exclusive buckets                                                      |
+| [R7 — Retry](flows/R7-retry.md)                       | `POST /documents/:id/retry`                   | New run, history kept                                                  |
+| [R8 — Review a value](flows/R8-review-value.md)       | `POST /values/:id/review`                     | Idempotency, current-version check, lock interplay with uploads        |
+| [R9 — Health](flows/R9-health.md)                     | `GET /healthz`, `GET /readyz`                 | Redis down is "degraded", not "down"                                   |
 
 ## The one rule
 
@@ -96,5 +110,16 @@ documentation commit:
    for `not_found`, or the rejected quote for `evidence_not_in_document`. The gap card shows only the
    generic reason label, and its "Model suggested" / "Unverified quote" lines can never render.
    Small fix: show `gapDetail` on gap cards and drop the dead lines.
-3. **Development-only exposure.** Postgres (5432) and Redis (6379) are published to the host and
+3. **Stored cross-site scripting through the original-PDF endpoint (security, fix first).** Uploads
+   are accepted on the bytes (`%PDF-` in the first 1 KB) but keep the client-declared content type,
+   and `GET …/file` serves it back `inline` from the app's own origin. Verified: a "PDF" carrying
+   HTML, uploaded as `text/html`, is served as `text/html`. Fix: always store and serve
+   `application/pdf` with `X-Content-Type-Options: nosniff`. Details in [R5](flows/R5-get-file.md).
+4. **The detail response is two reads, not one snapshot.** A version committed between them can
+   make one response briefly inconsistent; the next poll corrects it and writes are guarded
+   server-side. See [R4](flows/R4-get-document.md).
+5. **The root README overstated review timing.** It said a review made while v2 is extracting is
+   carried over; in fact v1 stops being reviewable the moment v2 is uploaded. Corrected in the README
+   alongside this documentation (see [R8](flows/R8-review-value.md)).
+6. **Development-only exposure.** Postgres (5432) and Redis (6379) are published to the host and
    use `app`/`app` credentials. Fine for a local stack; a deployment must not do this.
