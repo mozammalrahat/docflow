@@ -16,7 +16,7 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | Each HTTP request, step by step                             | [Request flows](#request-flows) below                        |
 | Workers, reconciler, startup and shutdown                   | [Background and UI flows](#background-and-ui-flows) below    |
 | What happens when something breaks                          | [Failure timelines](#failure-timelines) below                |
-| All locks, timeouts, invariants and decisions in one place  | `cross-cutting/X1`–`X5` _(phase E)_                          |
+| All locks, timeouts, invariants and decisions in one place  | [Cross-cutting views](#cross-cutting-views) below            |
 
 ## Request flows
 
@@ -60,6 +60,16 @@ Measurements are from 2026-11-28 with real Gemini.
 | [F5 — LLM and parsing errors](failures/F5-llm-errors.md)        | —                | integration tests with a fake provider                        |
 | [F6 — Duplicates and races](failures/F6-duplicate-delivery.md)  | (asserted inside `kill-worker`, `flushall`) | no duplicate values in any run              |
 | [F7 — Postgres down](failures/F7-postgres-down.md)              | —                | **not automated**; derived from code paths                    |
+
+## Cross-cutting views
+
+| View                                                                       | Use it to…                                                                        |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [X1 — Transactions, locks and fences](cross-cutting/X1-transactions-and-locks.md) | check any change to a write path: every write's tx, lock and fence; lock interplay; deadlock analysis |
+| [X2 — Timing budget](cross-cutting/X2-timing-budget.md)                    | see every timeout and interval, the relationships that must hold, recovery times  |
+| [X3 — Invariants](cross-cutting/X3-invariants.md)                          | map each promise to the code that keeps it, the database backstop, and the test   |
+| [X4 — Decision records](cross-cutting/X4-decisions.md)                     | read why each major choice was made and what was rejected (ADR-001 to ADR-011)    |
+| [X5 — At 10,000 documents](cross-cutting/X5-scaling-10k.md)                | see the target architecture and what changes, what stays                          |
 
 ## The one rule
 

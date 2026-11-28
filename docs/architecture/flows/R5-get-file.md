@@ -47,8 +47,8 @@ both the SPA and `/api`). Verified on the running stack: a file containing `%PDF
 2. This endpoint always sends `Content-Type: application/pdf` (rows stored before the fix may still
    hold a declared type; it is never echoed) and `X-Content-Type-Options: nosniff`, so the browser
    can't reinterpret the bytes as HTML.
-3. No `Content-Security-Policy: sandbox`: Chrome refuses to display PDFs inline under it, and with
-   the two headers above the response can't execute in our origin anyway.
+3. No `Content-Security-Policy: sandbox`: Chrome can refuse to display a PDF inline under it (not
+   verified here), and with the two headers above the response can't execute in our origin anyway.
 
 Verified after the fix: the same probe document, stored before the fix as `text/html`, is now served
 as `application/pdf` with `nosniff`. The regression test fails on the old code and passes on the new.
