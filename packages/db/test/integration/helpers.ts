@@ -10,7 +10,10 @@ import {
 } from '@app/core';
 import { createDb, type Db } from '../../src/index.js';
 
-export const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://app:app@localhost:5432/app';
+// Always a dedicated schema: these tests TRUNCATE everything, so they must never run against the
+// schema the local stack uses (the plain DATABASE_URL from the README).
+const base = process.env.DATABASE_URL ?? 'postgres://app:app@localhost:5432/app';
+export const DATABASE_URL = `${base}${base.includes('?') ? '&' : '?'}schema=db_it`;
 
 export function testDb(): Db {
   return createDb({ url: DATABASE_URL });
