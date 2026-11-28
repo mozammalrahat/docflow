@@ -1,0 +1,49 @@
+▶ 100 documents
+   unloaded: p50 7 ms, p95 11 ms, 11 KiB
+   last page: p50 8 ms, p95 15 ms, 11.4 KiB
+   1 rps: p50 22 ms, p95 149 ms, p99 149 ms, errors 0/20
+   10 rps: p50 15 ms, p95 26 ms, p99 30 ms, errors 0/200
+   50 rps: p50 12 ms, p95 22 ms, p99 31 ms, errors 0/1000
+   100 rps: p50 11 ms, p95 134 ms, p99 364 ms, errors 0/2000
+   DB time/request ≈ 1.2 ms over 1 statements; API RSS 112 MiB
+▶ 1000 documents
+   unloaded: p50 5 ms, p95 12 ms, 11 KiB
+   last page: p50 6 ms, p95 8 ms, 11.5 KiB
+   1 rps: p50 14 ms, p95 35 ms, p99 35 ms, errors 0/20
+   10 rps: p50 15 ms, p95 24 ms, p99 32 ms, errors 0/200
+   50 rps: p50 12 ms, p95 23 ms, p99 32 ms, errors 0/1000
+   100 rps: p50 11 ms, p95 23 ms, p99 34 ms, errors 0/2000
+   DB time/request ≈ 0.8 ms over 1 statements; API RSS 112 MiB
+▶ 10000 documents
+   unloaded: p50 6 ms, p95 11 ms, 11 KiB
+   last page: p50 7 ms, p95 19 ms, 11.5 KiB
+   1 rps: p50 13 ms, p95 26 ms, p99 26 ms, errors 0/20
+   10 rps: p50 15 ms, p95 25 ms, p99 31 ms, errors 0/200
+   50 rps: p50 12 ms, p95 23 ms, p99 30 ms, errors 0/1000
+   100 rps: p50 11 ms, p95 25 ms, p99 34 ms, errors 0/2000
+   DB time/request ≈ 0.9 ms over 1 statements; API RSS 112 MiB
+▶ 50000 documents
+   unloaded: p50 9 ms, p95 25 ms, 11 KiB
+   last page: p50 8 ms, p95 19 ms, 11.6 KiB
+   1 rps: p50 20 ms, p95 25 ms, p99 25 ms, errors 0/20
+   10 rps: p50 17 ms, p95 25 ms, p99 42 ms, errors 0/200
+   50 rps: p50 13 ms, p95 27 ms, p99 39 ms, errors 0/1000
+   100 rps: p50 11 ms, p95 28 ms, p99 43 ms, errors 0/2000
+   DB time/request ≈ 0.9 ms over 1 statements; API RSS 112 MiB
+▶ 100000 documents
+node:internal/deps/undici/undici:13502
+      Error.captureStackTrace(err);
+            ^
+
+TypeError: fetch failed
+    at node:internal/deps/undici/undici:13502:13
+    at async file:///C:/Users/mozam/Documents/Claud%20Projects/take-home-assignment/scripts/bench/b3-list.mjs:82:3 {
+  [cause]: Error: read ECONNRESET
+      at TCP.onStreamRead (node:internal/stream_base_commons:216:20) {
+    errno: -4077,
+    code: 'ECONNRESET',
+    syscall: 'read'
+  }
+}
+
+Node.js v22.13.1
