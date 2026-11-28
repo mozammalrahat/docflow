@@ -17,8 +17,6 @@ services:
     image: postgres:17-alpine
     environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app }
     volumes: [pgdata:/var/lib/postgresql/data]
-    # Published for local tooling only, and only on loopback: never reachable from the network.
-    ports: ['127.0.0.1:5432:5432']
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U app -d app']
       interval: 2s
@@ -31,7 +29,6 @@ services:
     # AOF is cheap insurance, but nothing depends on it: the system must survive FLUSHALL.
     # noeviction is required by BullMQ (evicted keys would silently drop jobs).
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
-    ports: ['127.0.0.1:6379:6379']
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 2s
@@ -54,7 +51,6 @@ services:
     environment:
       <<: *node-env
       PORT: '3000'
-    ports: ['127.0.0.1:3000:3000']
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/healthz']
       interval: 5s
@@ -84,7 +80,10 @@ services:
 
   web:
     build: { context: ., dockerfile: docker/Dockerfile, target: web, args: { APP: '@app/web' } }
-    ports: ['8080:80']
+    # The only published port: the UI, which also proxies /api. Postgres, Redis and the API stay on
+    # the compose network, so services a reviewer already runs on 5432/6379/3000 can't clash.
+    # Local development publishes them with docker-compose.dev.yml.
+    ports: ['${WEB_PORT:-8080}:80']
     depends_on: [api]
     restart: unless-stopped
 

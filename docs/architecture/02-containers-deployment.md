@@ -57,12 +57,12 @@ run id that is looked up in Postgres.
 
 | Service    | Image / build target            | Port (host → container) | Replicas | Restart          | Health check                          | Role                                                                                     |
 | ---------- | ------------------------------- | ----------------------- | -------- | ---------------- | ------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `postgres` | `postgres:17-alpine`            | 5432 → 5432             | 1        | `unless-stopped` | `pg_isready` every 2 s, 30 retries    | System of record. Volume `pgdata`.                                                       |
-| `redis`    | `redis:7-alpine`                | 6379 → 6379             | 1        | `unless-stopped` | `redis-cli ping` every 2 s            | Job transport only. `appendonly yes` (nice to have), `noeviction` (BullMQ requires it).  |
+| `postgres` | `postgres:17-alpine`            | — (dev: 5432)           | 1        | `unless-stopped` | `pg_isready` every 2 s, 30 retries    | System of record. Volume `pgdata`.                                                       |
+| `redis`    | `redis:7-alpine`                | — (dev: 6379)           | 1        | `unless-stopped` | `redis-cli ping` every 2 s            | Job transport only. `appendonly yes` (nice to have), `noeviction` (BullMQ requires it).  |
 | `migrate`  | Dockerfile `migrate`, `APP=@app/db` | —                   | 1, exits | `no`             | exit code 0                           | `prisma migrate deploy && node dist/seed.js` (seeds v1 of each fixture, idempotent).     |
-| `api`      | Dockerfile `node-app`, `APP=@app/api` | 3000 → 3000       | 1        | `unless-stopped` | `wget /healthz` every 5 s             | HTTP API. Writes to Postgres, dispatches `{runId}` to Redis after commit.                |
+| `api`      | Dockerfile `node-app`, `APP=@app/api` | — (dev: 3000)     | 1        | `unless-stopped` | `wget /healthz` every 5 s             | HTTP API. Writes to Postgres, dispatches `{runId}` to Redis after commit.                |
 | `worker`   | Dockerfile `node-app`, `APP=@app/worker` | —              | **2**    | `unless-stopped` | file age < 60 s, every 15 s        | Extraction + reconciler. `stop_grace_period: 30s` for graceful hand-back.                |
-| `web`      | Dockerfile `web` (nginx)        | 8080 → 80               | 1        | `unless-stopped` | —                                     | Serves the SPA; proxies `/api/*` to `api:3000` with the prefix stripped.                 |
+| `web`      | Dockerfile `web` (nginx)        | `${WEB_PORT:-8080}` → 80 | 1        | `unless-stopped` | —                                     | Serves the SPA; proxies `/api/*` to `api:3000` with the prefix stripped.                 |
 
 Environment shared by `api` and `worker` (from the `x-node-app` anchor):
 `DATABASE_URL=postgres://app:app@postgres:5432/app`, `REDIS_URL=redis://redis:6379`, plus `.env`
@@ -114,8 +114,9 @@ query engine needs it on Alpine.
 ## Network and security notes
 
 - All services share the default compose network; service names are DNS names.
-- **Only `web` is public.** Postgres (5432), Redis (6379) and the API (3000) are published on
-  `127.0.0.1` only, for local tooling and debugging; they are not reachable from the network. The
-  `app`/`app` credentials are local-development defaults.
+- **Only `web` is published.** Postgres, Redis and the API are reachable only on the compose
+  network, so a reviewer's own services on 5432/6379/3000 can't clash with the stack.
+  `docker-compose.dev.yml` publishes them on `127.0.0.1` for local development and integration
+  tests. The `app`/`app` credentials are local-development defaults.
 - nginx limits upload bodies to 12 MB (the API enforces 10 MB on the file itself) and times out
   upstream reads after 30 s; no API request is expected to take more than a few hundred ms.

@@ -1,0 +1,11 @@
+# Local development only: publishes Postgres, Redis and the API on loopback so `pnpm dev`, the
+# integration tests and local tooling can reach them. Not needed to run or review the app.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis migrate
+services:
+  postgres:
+    ports: ['127.0.0.1:5432:5432']
+  redis:
+    ports: ['127.0.0.1:6379:6379']
+  api:
+    ports: ['127.0.0.1:3000:3000']
