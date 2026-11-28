@@ -15,7 +15,7 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | Every status a run, document, version and value can be in   | [05 — State machines](05-state-machines.md)                  |
 | Each HTTP request, step by step                             | [Request flows](#request-flows) below                        |
 | Workers, reconciler, startup and shutdown                   | [Background and UI flows](#background-and-ui-flows) below    |
-| What happens when something breaks                          | `failures/F1`–`F7` _(phase D)_                               |
+| What happens when something breaks                          | [Failure timelines](#failure-timelines) below                |
 | All locks, timeouts, invariants and decisions in one place  | `cross-cutting/X1`–`X5` _(phase E)_                          |
 
 ## Request flows
@@ -45,6 +45,21 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | [B7 — Startup, migrate, seed](flows/B7-startup-migrate-seed.md)       | Health gates, idempotent seed, first extraction via the reconciler              |
 | [U1 — UI polling](flows/U1-ui-polling.md)                             | Adaptive intervals, cache invalidation per action                               |
 | [U2 — Reviewer journey](flows/U2-reviewer-journey.md)                 | v1 review → v2 upload → exactly 2 values to re-review, across every component   |
+
+## Failure timelines
+
+Each one is checked against the running stack by `scripts/chaos.mjs` where a scenario exists.
+Measurements are from 2026-11-28 with real Gemini.
+
+| Failure                                                         | Chaos scenario   | Measured result                                               |
+| --------------------------------------------------------------- | ---------------- | ------------------------------------------------------------- |
+| [F1 — Redis down](failures/F1-redis-down.md)                    | `redis-down`     | readiness `200 degraded`, upload `202` in 47 ms, extracted after Redis returned |
+| [F2 — FLUSHALL + restart](failures/F2-flushall-restart.md)      | `flushall`       | documents 13 → 13, values 63 → 63                             |
+| [F3 — Worker killed (SIGKILL)](failures/F3-worker-killed.md)    | `kill-worker`    | extracted on attempt 2, 6 values, 77 s end to end             |
+| [F4 — New version mid-extraction](failures/F4-superseded-mid-run.md) | `supersede` | `supersededRuns: 1`, v1 superseded, v2 extracted              |
+| [F5 — LLM and parsing errors](failures/F5-llm-errors.md)        | —                | integration tests with a fake provider                        |
+| [F6 — Duplicates and races](failures/F6-duplicate-delivery.md)  | (asserted inside `kill-worker`, `flushall`) | no duplicate values in any run              |
+| [F7 — Postgres down](failures/F7-postgres-down.md)              | —                | **not automated**; derived from code paths                    |
 
 ## The one rule
 
@@ -141,5 +156,8 @@ documentation commit:
    [B2](flows/B2-process-run.md) and [B5](flows/B5-reconciler.md).
 7. **Ambiguous quotes highlight their first occurrence.** The number of matches is computed but not
    stored or shown. See [B3](flows/B3-evidence-validation.md).
-8. **Development-only exposure.** Postgres (5432) and Redis (6379) are published to the host and
+8. **Postgres outages are not tested automatically.** Behaviour is derived from the transaction
+   boundaries and failure paths, not measured. A `pg-down` chaos scenario would close this. See
+   [F7](failures/F7-postgres-down.md).
+9. **Development-only exposure.** Postgres (5432) and Redis (6379) are published to the host and
    use `app`/`app` credentials. Fine for a local stack; a deployment must not do this.

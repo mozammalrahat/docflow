@@ -1,0 +1,72 @@
+# F7 — Postgres down
+
+Postgres is the system of record, so this is the one failure that stops the system. The design goal
+is that it **stops cleanly**: nothing half-written, nothing lost, and everything resumes on its own
+when Postgres returns. **Chaos scenario:** none (not automated); behaviour below is derived from the
+code paths and the transaction boundaries, not measured.
+
+## What each component does
+
+| Component        | While Postgres is down                                                                                                  | When it returns                                                                                   |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| API: writes      | Upload, new version, retry, review → transaction fails → `500 INTERNAL_ERROR`. Nothing written, nothing dispatched       | Works on the next request (Prisma reconnects)                                                     |
+| API: reads       | `500`                                                                                                                   | Works on the next request                                                                         |
+| API: health      | `/healthz` 200 (process is fine, don't restart it); `/readyz` **503 `down`**                                            | `/readyz` 200                                                                                     |
+| UI               | Keeps the last data it had; queries retry up to 3 times; the banner shows "The server is having trouble…"               | Next poll refreshes; banner disappears within 15 s                                                |
+| Worker: new jobs | `claimRun` throws → job fails in BullMQ → re-delivered with backoff (5 s, 10 s, 20 s, 40 s); after 5 transport attempts the job is marked failed in Redis | The run is still `queued` in Postgres, so the reconciler re-dispatches it (it removes the failed leftover job first) |
+| Worker: in flight | Heartbeats fail (logged, not fatal). The LLM call may finish, but `commitRun` fails and `failAttempt` also fails, so `processRun` throws and BullMQ retries the job | The run is still `extracting`: once its lease has expired, the next claim takes it over (attempt + 1), or the reconciler requeues it |
+| Reconciler       | Each round fails and is logged; it keeps scheduling rounds                                                              | Next round requeues expired leases and re-dispatches due runs                                     |
+| Redis            | Unaffected; jobs keep their state                                                                                       | —                                                                                                 |
+
+## Timeline
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as Uploader
+  participant A as API
+  participant P as Postgres
+  participant W as Worker
+  participant Q as BullMQ
+
+  note over P: Postgres stops
+  U->>A: POST /documents
+  A->>P: BEGIN … (connection refused)
+  A-->>U: 500 INTERNAL_ERROR (nothing written)
+  Q->>W: job {runId} (queued before the outage)
+  W->>P: claimRun (fails)
+  W-->>Q: throw → backoff
+  note over W: an in-flight run: LLM answered,<br/>commitRun fails, failAttempt fails → throw
+  note over P: Postgres returns
+  Q->>W: job re-delivered
+  W->>P: claimRun → succeeds (queued, or extracting with an expired lease)
+  W->>P: … commit
+  W->>P: reconciler round: requeue expired leases, re-dispatch due runs
+```
+
+## Guarantees
+
+- **No partial writes:** every write path is a single transaction, so an outage mid-request rolls
+  back completely.
+- **No lost work:** anything committed before the outage is either `queued` (re-dispatched) or
+  `extracting` with a lease that will expire (reclaimed).
+- **No restart storm:** liveness doesn't depend on Postgres, so the orchestrator doesn't restart
+  healthy API processes during a database outage.
+
+## Notes and findings
+
+- **Not tested by automation.** There is no chaos scenario or integration test that stops Postgres.
+  A `pg-down` scenario (stop postgres, upload expecting 500, start it, upload and extract) would
+  close this gap.
+- An LLM answer obtained during the outage is discarded (the commit fails), so the retry calls
+  Gemini again. Correct and simple; caching the response per attempt would save tokens if outages
+  were frequent.
+- Data durability itself is Postgres's: the stack uses one instance with a named volume. Backups,
+  replication and point-in-time recovery are deployment concerns (X5).
+
+## Code
+
+- Transactions: [packages/db/src/client.ts](../../../packages/db/src/client.ts) (`tx`, 15 s timeout)
+- Health: [apps/api/src/app.ts](../../../apps/api/src/app.ts)
+- Worker failure path: [apps/worker/src/process-run.ts](../../../apps/worker/src/process-run.ts) (`settleFailure`)
+- Reconciler loop: [apps/worker/src/reconciler.ts](../../../apps/worker/src/reconciler.ts) (`startReconciler` never throws)
