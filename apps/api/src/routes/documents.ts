@@ -13,7 +13,7 @@ import {
 import type { AppDeps } from '../app.js';
 import { HttpError } from '../errors.js';
 import { toDetail, toListItem } from '../serialize.js';
-import { readPdfUpload } from '../upload.js';
+import { PDF_MIME, readPdfUpload } from '../upload.js';
 
 const IdParams = z.object({ id: z.string().min(1).max(200) });
 const VersionParams = IdParams.extend({ versionNo: z.coerce.number().int().positive() });
@@ -84,8 +84,13 @@ export function documentRoutes(app: FastifyInstance, deps: AppDeps): void {
     const { id, versionNo } = VersionParams.parse(req.params);
     const f = await getVersionFile(db, id, versionNo);
     const name = (f.fileName ?? `${id}-v${versionNo}.pdf`).replace(/[^\w.-]/g, '_');
+    // Uploads are accepted on their bytes, so they are always served as PDF — never with a
+    // client-declared type (rows stored before this fix may hold one). The file shares the app's
+    // origin, so the browser must not sniff it into anything else. (No CSP sandbox: Chrome then
+    // refuses to show the PDF inline, and a nosniff PDF can't run script in our origin anyway.)
     return reply
-      .header('content-type', f.mimeType)
+      .header('content-type', PDF_MIME)
+      .header('x-content-type-options', 'nosniff')
       .header('content-disposition', `inline; filename="${name}"`)
       .send(Buffer.from(f.bytes));
   });

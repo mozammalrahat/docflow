@@ -18,7 +18,7 @@ sequenceDiagram
     A-->>B: 404 VERSION_NOT_FOUND
   else found
     A->>A: file name: non [\w.-] characters → "_"
-    A-->>B: 200 body = bytes<br/>Content-Type: stored mime_type<br/>Content-Disposition: inline, filename="…"
+    A-->>B: 200 body = bytes<br/>Content-Type: application/pdf, nosniff<br/>Content-Disposition: inline, filename="…"
   end
 ```
 
@@ -28,40 +28,39 @@ sequenceDiagram
 | --- | -------------- | ------------------------------------------------------------------------------------ | ----------------------------------- | ---------- | ------------------------------- |
 | 1–2 | Browser → API  | Plain link, no JS                                                                    | —                                   | —          | —                               |
 | 3   | API → Postgres | `getVersionFile` by the unique `(document_id, version_no)`                           | `document_versions`, `document_files` | plain read | 404 `VERSION_NOT_FOUND`          |
-| 4–6 | API → Browser  | Sends the bytes with the **stored** content type, `inline` disposition and a sanitised file name | —                                   | —          | —                               |
+| 4–6 | API → Browser  | Sends the bytes as `application/pdf` with `nosniff`, `inline`, sanitised file name; never the stored or declared type | —                                   | —          | —                               |
 
 PDF bytes live in a side table, so no other query (list, detail) ever loads them.
 
-## Finding: stored cross-site scripting via the declared content type (security)
+## Fixed finding: stored cross-site scripting via the declared content type
 
-**What happens.** `readPdfUpload` accepts a file if the bytes contain `%PDF-` in the first 1 KB, but
-it stores the **client-declared** multipart content type (`part.mimetype`) in
-`document_files.mime_type`. This endpoint then serves the bytes back with that type, `inline`, from
-the same origin as the app (`:8080` serves both the SPA and `/api`).
+**What happened.** `readPdfUpload` accepted a file if the bytes contained `%PDF-` in the first 1 KB,
+but stored the **client-declared** multipart content type in `document_files.mime_type`, and this
+endpoint served the bytes back with that type, `inline`, from the app's own origin (`:8080` serves
+both the SPA and `/api`). Verified on the running stack: a file containing `%PDF-1.4` followed by
+`<html><script>…`, uploaded as `text/html`, came back as `Content-Type: text/html`. Opening the
+"Original PDF" link would have run the script in the app's origin.
 
-**Verified on the running stack:** a file containing `%PDF-1.4` followed by `<html><script>…`,
-uploaded with `type=text/html`, is accepted (`202`) and served back as `Content-Type: text/html`,
-`Content-Disposition: inline`. Opening the "Original PDF" link would run the script in the app's
-origin. There is no `X-Content-Type-Options: nosniff` or `Content-Security-Policy` header either.
+**Fix.**
 
-**Fix (small, recommended next):**
+1. Uploads always store `application/pdf`; the declared type is ignored (the bytes decide).
+2. This endpoint always sends `Content-Type: application/pdf` (rows stored before the fix may still
+   hold a declared type; it is never echoed) and `X-Content-Type-Options: nosniff`, so the browser
+   can't reinterpret the bytes as HTML.
+3. No `Content-Security-Policy: sandbox`: Chrome refuses to display PDFs inline under it, and with
+   the two headers above the response can't execute in our origin anyway.
 
-1. Store and serve `application/pdf` always; never echo the declared type.
-2. Add `X-Content-Type-Options: nosniff` (and ideally a restrictive `Content-Security-Policy:
-   sandbox` on this response).
-3. Optionally parse the PDF at upload (it is parsed by the worker anyway) or serve files with
-   `attachment` disposition.
-
-Until then the risk is limited to users who can upload (there is no auth, so: anyone who can reach
-the app).
+Verified after the fix: the same probe document, stored before the fix as `text/html`, is now served
+as `application/pdf` with `nosniff`. The regression test fails on the old code and passes on the new.
 
 ## Code
 
 - Route: [apps/api/src/routes/documents.ts:83](../../../apps/api/src/routes/documents.ts#L83)
 - Query: [packages/db/src/queries.ts:304](../../../packages/db/src/queries.ts#L304) (`getVersionFile`)
-- Where the type is stored: [apps/api/src/upload.ts](../../../apps/api/src/upload.ts) (`mimeType: part.mimetype`), [packages/db/src/documents.ts](../../../packages/db/src/documents.ts) (`insertVersion`)
+- Where the type is set: [apps/api/src/upload.ts](../../../apps/api/src/upload.ts) (`PDF_MIME`), [packages/db/src/documents.ts](../../../packages/db/src/documents.ts) (`insertVersion`)
 
 ## Tests
 
-- `apps/api/test/integration/api.test.ts` — "serves the original PDF of a version" (happy path only;
-  no test covers the content type of a hostile upload)
+- `apps/api/test/integration/api.test.ts` — "serves the original PDF of a version"; "never serves
+  an upload as anything but a PDF, whatever type the client declared" (a hostile upload and a row
+  stored before the fix)

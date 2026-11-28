@@ -183,6 +183,29 @@ describe('GET /documents and /documents/:id', () => {
     expect(res.headers['content-type']).toBe('application/pdf');
     expect(res.rawPayload.equals(pdf('invoice-001'))).toBe(true);
   });
+
+  it('never serves an upload as anything but a PDF, whatever type the client declared', async () => {
+    // Passes the %PDF- sniff, but is really HTML declared as text/html: a stored-XSS attempt.
+    const hostile = Buffer.from(
+      '%PDF-1.4\n<html><body><script>alert(document.cookie)</script></body></html>',
+    );
+    const up = await app.inject({
+      method: 'POST',
+      url: '/documents',
+      ...multipart({ type: 'invoice' }, { name: 'x.pdf', bytes: hostile, type: 'text/html' }),
+    });
+    expect(up.statusCode).toBe(202);
+    const { id } = up.json<C.UploadAccepted>();
+    const stored = await db.documentFile.findFirstOrThrow({ where: { version: { documentId: id } } });
+    expect(stored.mimeType).toBe('application/pdf');
+
+    // Rows written before the fix may still hold a declared type: the response must not echo it.
+    await db.documentFile.update({ where: { versionId: stored.versionId }, data: { mimeType: 'text/html' } });
+    const res = await app.inject({ url: `/documents/${id}/versions/1/file` });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
 });
 
 describe('POST /values/:id/review', () => {

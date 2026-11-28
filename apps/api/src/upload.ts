@@ -2,6 +2,7 @@ import type { FastifyRequest } from 'fastify';
 import { HttpError } from './errors.js';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const PDF_MIME = 'application/pdf';
 const PDF_MAGIC = Buffer.from('%PDF-');
 
 export interface ParsedUpload {
@@ -27,7 +28,9 @@ export async function readPdfUpload(req: FastifyRequest): Promise<ParsedUpload> 
         await part.toBuffer();
         continue;
       }
-      file = { bytes: await part.toBuffer(), fileName: part.filename, mimeType: part.mimetype };
+      // The declared content type is ignored: it is client-controlled and the file is later served
+      // from the app's origin. The bytes are what decide whether this is a PDF (checked below).
+      file = { bytes: await part.toBuffer(), fileName: part.filename, mimeType: PDF_MIME };
     } else if (typeof part.value === 'string') {
       fields[part.fieldname] = part.value;
     }

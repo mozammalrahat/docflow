@@ -26,7 +26,7 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | [R2 — Upload a version](flows/R2-upload-version.md)   | `POST /documents/:id/versions`                | Dedupe vs new version vs supersede, all under one row lock             |
 | [R3 — List documents](flows/R3-list-documents.md)     | `GET /documents`                              | Derived status, adaptive polling                                       |
 | [R4 — Document detail](flows/R4-get-document.md)      | `GET /documents/:id`, `…/versions/:n`         | How values, quotes, history and previous values are assembled          |
-| [R5 — Original PDF](flows/R5-get-file.md)             | `GET /documents/:id/versions/:n/file`         | **Security finding** on the served content type                        |
+| [R5 — Original PDF](flows/R5-get-file.md)             | `GET /documents/:id/versions/:n/file`         | Fixed security finding: always served as PDF, never the declared type    |
 | [R6 — Progress](flows/R6-get-progress.md)             | `GET /documents/:id/progress`                 | Exclusive buckets                                                      |
 | [R7 — Retry](flows/R7-retry.md)                       | `POST /documents/:id/retry`                   | New run, history kept                                                  |
 | [R8 — Review a value](flows/R8-review-value.md)       | `POST /values/:id/review`                     | Idempotency, current-version check, lock interplay with uploads        |
@@ -110,11 +110,11 @@ documentation commit:
    for `not_found`, or the rejected quote for `evidence_not_in_document`. The gap card shows only the
    generic reason label, and its "Model suggested" / "Unverified quote" lines can never render.
    Small fix: show `gapDetail` on gap cards and drop the dead lines.
-3. **Stored cross-site scripting through the original-PDF endpoint (security, fix first).** Uploads
-   are accepted on the bytes (`%PDF-` in the first 1 KB) but keep the client-declared content type,
-   and `GET …/file` serves it back `inline` from the app's own origin. Verified: a "PDF" carrying
-   HTML, uploaded as `text/html`, is served as `text/html`. Fix: always store and serve
-   `application/pdf` with `X-Content-Type-Options: nosniff`. Details in [R5](flows/R5-get-file.md).
+3. **Fixed — stored cross-site scripting through the original-PDF endpoint.** Uploads kept the
+   client-declared content type and `GET …/file` served it back `inline` from the app's own origin
+   (verified: HTML uploaded as `text/html` came back as `text/html`). Uploads now always store, and
+   the endpoint always serves, `application/pdf` with `X-Content-Type-Options: nosniff`, covered by
+   a regression test. Details in [R5](flows/R5-get-file.md).
 4. **The detail response is two reads, not one snapshot.** A version committed between them can
    make one response briefly inconsistent; the next poll corrects it and writes are guarded
    server-side. See [R4](flows/R4-get-document.md).

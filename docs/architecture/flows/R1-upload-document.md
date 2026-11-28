@@ -72,8 +72,9 @@ sequenceDiagram
 
 ## Notes and findings
 
-- **The declared content type is stored and later served back** (see R5). The upload trusts the
-  bytes for *accepting* the file, but keeps the client's `Content-Type` in `document_files.mime_type`.
+- **The declared content type is ignored.** The bytes decide whether the file is a PDF, and
+  `document_files.mime_type` is always `application/pdf`. Before the fix the declared type was stored
+  and served back, a stored-XSS hole (see R5).
 - The oversized-file error code comes from Fastify (`FST_REQ_FILE_TOO_LARGE`) rather than one of
   ours; clients matching on codes would need to know it.
 
