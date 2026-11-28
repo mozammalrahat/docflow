@@ -2,7 +2,7 @@ import { writeFile } from 'node:fs/promises';
 import { Worker } from 'bullmq';
 import { pino } from 'pino';
 import { createDb } from '@app/db';
-import { GeminiProvider } from '@app/extraction';
+import { BenchProvider, GeminiProvider, type LlmProvider } from '@app/extraction';
 import { EXTRACTION_QUEUE, createExtractionQueue, parseExtractionJob, redisConnection } from '@app/queue';
 import { loadConfig } from './config.js';
 import { Lifecycle } from './lifecycle.js';
@@ -20,12 +20,20 @@ const connection = redisConnection(config.REDIS_URL);
 const queue = createExtractionQueue(connection);
 queue.on('error', (err) => log.warn({ err: err.message }, 'queue connection error'));
 
-const llm = new GeminiProvider({
-  apiKey: config.GEMINI_API_KEY,
-  model: config.GEMINI_MODEL,
-  timeoutMs: config.LLM_TIMEOUT_MS,
-});
-if (!config.GEMINI_API_KEY)
+const llm: LlmProvider & { model?: string } =
+  config.LLM_PROVIDER === 'fake'
+    ? new BenchProvider({
+        medianMs: config.FAKE_LLM_MEDIAN_MS,
+        p99Ms: config.FAKE_LLM_P99_MS,
+        errorRate: config.FAKE_LLM_ERROR_RATE,
+      })
+    : new GeminiProvider({
+        apiKey: config.GEMINI_API_KEY,
+        model: config.GEMINI_MODEL,
+        timeoutMs: config.LLM_TIMEOUT_MS,
+      });
+if (config.LLM_PROVIDER === 'fake') log.warn('LLM_PROVIDER=fake: using the bench provider, not Gemini');
+else if (!config.GEMINI_API_KEY)
   log.warn('GEMINI_API_KEY is not set: extractions will fail with LLM_NOT_CONFIGURED');
 
 const shutdown = new AbortController();

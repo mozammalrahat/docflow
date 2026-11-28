@@ -6,6 +6,11 @@ const Env = z.object({
   REDIS_URL: z.string().min(1).default('redis://localhost:6379'),
   GEMINI_API_KEY: z.string().optional(),
   GEMINI_MODEL: z.string().optional(),
+  /** `fake` swaps Gemini for the bench provider (load and fault testing only; see docs/EVALUATION-PLAN.md). */
+  LLM_PROVIDER: z.enum(['gemini', 'fake']).default('gemini'),
+  FAKE_LLM_MEDIAN_MS: z.coerce.number().int().nonnegative().default(2300),
+  FAKE_LLM_P99_MS: z.coerce.number().int().nonnegative().default(6000),
+  FAKE_LLM_ERROR_RATE: z.coerce.number().min(0).max(1).default(0),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(90_000),
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
   LEASE_MS: z.coerce.number().int().positive().default(60_000),

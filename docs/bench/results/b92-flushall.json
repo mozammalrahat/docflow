@@ -1,0 +1,1472 @@
+{
+  "host": {
+    "dockerCpus": 8,
+    "dockerMemGiB": 7.7,
+    "dockerVersion": "27.5.1",
+    "os": "Docker Desktop"
+  },
+  "results": [
+    {
+      "variant": "A",
+      "slots": 8,
+      "backlog": 1000,
+      "flushedAtS": 32.718,
+      "completedS": 331,
+      "succeeded": 1000,
+      "failed": 0,
+      "lost": 0,
+      "duplicateValueGroups": 0,
+      "llmCalls": 1000,
+      "wastedLlmCalls": 0,
+      "runsNeedingASecondAttempt": 0,
+      "maxAttempt": 1,
+      "throughputBeforeFlush": 3.1,
+      "throughputAfterFlush": 3.08,
+      "longestStallAfterFlushS": 0,
+      "invariantViolations": 0,
+      "timeline": [
+        {
+          "t": 1.8,
+          "queued": 1000,
+          "extracting": 0,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 1000,
+          "redisWaiting": 1000
+        },
+        {
+          "t": 4.7,
+          "queued": 992,
+          "extracting": 8,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 992,
+          "redisWaiting": 992
+        },
+        {
+          "t": 7.4,
+          "queued": 989,
+          "extracting": 8,
+          "succeeded": 3,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 878,
+          "redisWaiting": 985
+        },
+        {
+          "t": 10.1,
+          "queued": 978,
+          "extracting": 8,
+          "succeeded": 14,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 743,
+          "redisWaiting": 976
+        },
+        {
+          "t": 12.9,
+          "queued": 971,
+          "extracting": 8,
+          "succeeded": 21,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 562,
+          "redisWaiting": 967
+        },
+        {
+          "t": 15.8,
+          "queued": 963,
+          "extracting": 8,
+          "succeeded": 29,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 597,
+          "redisWaiting": 957
+        },
+        {
+          "t": 18.5,
+          "queued": 953,
+          "extracting": 8,
+          "succeeded": 39,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 423,
+          "redisWaiting": 949
+        },
+        {
+          "t": 21.1,
+          "queued": 944,
+          "extracting": 8,
+          "succeeded": 48,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 300,
+          "redisWaiting": 941
+        },
+        {
+          "t": 23.9,
+          "queued": 935,
+          "extracting": 8,
+          "succeeded": 57,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 171,
+          "redisWaiting": 933
+        },
+        {
+          "t": 26.6,
+          "queued": 929,
+          "extracting": 8,
+          "succeeded": 63,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 364,
+          "redisWaiting": 927
+        },
+        {
+          "t": 29.4,
+          "queued": 923,
+          "extracting": 8,
+          "succeeded": 69,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 357,
+          "redisWaiting": 918
+        },
+        {
+          "t": 32.2,
+          "queued": 912,
+          "extracting": 8,
+          "succeeded": 80,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 349,
+          "redisWaiting": 910
+        },
+        {
+          "t": 35.7,
+          "queued": 903,
+          "extracting": 8,
+          "succeeded": 89,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 540,
+          "redisWaiting": 199
+        },
+        {
+          "t": 38.4,
+          "queued": 898,
+          "extracting": 8,
+          "succeeded": 94,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 538,
+          "redisWaiting": 192
+        },
+        {
+          "t": 41.1,
+          "queued": 888,
+          "extracting": 8,
+          "succeeded": 104,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 527,
+          "redisWaiting": 181
+        },
+        {
+          "t": 43.9,
+          "queued": 881,
+          "extracting": 8,
+          "succeeded": 111,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 521,
+          "redisWaiting": 173
+        },
+        {
+          "t": 46.6,
+          "queued": 871,
+          "extracting": 8,
+          "succeeded": 121,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 566,
+          "redisWaiting": 366
+        },
+        {
+          "t": 49.3,
+          "queued": 862,
+          "extracting": 8,
+          "succeeded": 130,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 559,
+          "redisWaiting": 358
+        },
+        {
+          "t": 52.1,
+          "queued": 853,
+          "extracting": 8,
+          "succeeded": 139,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 550,
+          "redisWaiting": 349
+        },
+        {
+          "t": 54.9,
+          "queued": 844,
+          "extracting": 8,
+          "succeeded": 148,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 539,
+          "redisWaiting": 338
+        },
+        {
+          "t": 57.7,
+          "queued": 834,
+          "extracting": 8,
+          "succeeded": 158,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 529,
+          "redisWaiting": 529
+        },
+        {
+          "t": 60.4,
+          "queued": 828,
+          "extracting": 8,
+          "succeeded": 164,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 523,
+          "redisWaiting": 520
+        },
+        {
+          "t": 63.1,
+          "queued": 817,
+          "extracting": 8,
+          "succeeded": 175,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 514,
+          "redisWaiting": 513
+        },
+        {
+          "t": 66.1,
+          "queued": 810,
+          "extracting": 8,
+          "succeeded": 182,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 400,
+          "redisWaiting": 503
+        },
+        {
+          "t": 68.9,
+          "queued": 802,
+          "extracting": 8,
+          "succeeded": 190,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 594,
+          "redisWaiting": 591
+        },
+        {
+          "t": 71.6,
+          "queued": 795,
+          "extracting": 8,
+          "succeeded": 197,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 586,
+          "redisWaiting": 586
+        },
+        {
+          "t": 74.3,
+          "queued": 787,
+          "extracting": 8,
+          "succeeded": 205,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 580,
+          "redisWaiting": 577
+        },
+        {
+          "t": 77.4,
+          "queued": 776,
+          "extracting": 8,
+          "succeeded": 216,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 369,
+          "redisWaiting": 768
+        },
+        {
+          "t": 80.3,
+          "queued": 766,
+          "extracting": 8,
+          "succeeded": 226,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 759,
+          "redisWaiting": 758
+        },
+        {
+          "t": 83.1,
+          "queued": 758,
+          "extracting": 8,
+          "succeeded": 234,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 751,
+          "redisWaiting": 750
+        },
+        {
+          "t": 86,
+          "queued": 749,
+          "extracting": 8,
+          "succeeded": 243,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 740,
+          "redisWaiting": 740
+        },
+        {
+          "t": 88.7,
+          "queued": 739,
+          "extracting": 8,
+          "succeeded": 253,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 737,
+          "redisWaiting": 734
+        },
+        {
+          "t": 91.6,
+          "queued": 730,
+          "extracting": 8,
+          "succeeded": 262,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 730,
+          "redisWaiting": 726
+        },
+        {
+          "t": 94.4,
+          "queued": 722,
+          "extracting": 8,
+          "succeeded": 270,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 720,
+          "redisWaiting": 716
+        },
+        {
+          "t": 97.1,
+          "queued": 710,
+          "extracting": 8,
+          "succeeded": 282,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 709,
+          "redisWaiting": 707
+        },
+        {
+          "t": 99.9,
+          "queued": 703,
+          "extracting": 8,
+          "succeeded": 289,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 700,
+          "redisWaiting": 697
+        },
+        {
+          "t": 102.6,
+          "queued": 694,
+          "extracting": 8,
+          "succeeded": 298,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 691,
+          "redisWaiting": 689
+        },
+        {
+          "t": 105.6,
+          "queued": 686,
+          "extracting": 8,
+          "succeeded": 306,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 683,
+          "redisWaiting": 679
+        },
+        {
+          "t": 108.4,
+          "queued": 676,
+          "extracting": 8,
+          "succeeded": 316,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 475,
+          "redisWaiting": 672
+        },
+        {
+          "t": 111.2,
+          "queued": 668,
+          "extracting": 8,
+          "succeeded": 324,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 466,
+          "redisWaiting": 663
+        },
+        {
+          "t": 114,
+          "queued": 660,
+          "extracting": 8,
+          "succeeded": 332,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 457,
+          "redisWaiting": 655
+        },
+        {
+          "t": 116.8,
+          "queued": 650,
+          "extracting": 8,
+          "succeeded": 342,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 447,
+          "redisWaiting": 643
+        },
+        {
+          "t": 119.6,
+          "queued": 640,
+          "extracting": 8,
+          "succeeded": 352,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 633,
+          "redisWaiting": 636
+        },
+        {
+          "t": 122.2,
+          "queued": 633,
+          "extracting": 8,
+          "succeeded": 359,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 626,
+          "redisWaiting": 631
+        },
+        {
+          "t": 125.2,
+          "queued": 626,
+          "extracting": 8,
+          "succeeded": 366,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 617,
+          "redisWaiting": 622
+        },
+        {
+          "t": 127.9,
+          "queued": 619,
+          "extracting": 8,
+          "succeeded": 373,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 513,
+          "redisWaiting": 615
+        },
+        {
+          "t": 130.7,
+          "queued": 607,
+          "extracting": 8,
+          "succeeded": 385,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 607,
+          "redisWaiting": 606
+        },
+        {
+          "t": 133.4,
+          "queued": 601,
+          "extracting": 8,
+          "succeeded": 391,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 601,
+          "redisWaiting": 600
+        },
+        {
+          "t": 136.3,
+          "queued": 594,
+          "extracting": 8,
+          "succeeded": 398,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 592,
+          "redisWaiting": 590
+        },
+        {
+          "t": 139,
+          "queued": 588,
+          "extracting": 8,
+          "succeeded": 404,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 585,
+          "redisWaiting": 585
+        },
+        {
+          "t": 141.9,
+          "queued": 577,
+          "extracting": 8,
+          "succeeded": 415,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 577,
+          "redisWaiting": 576
+        },
+        {
+          "t": 144.6,
+          "queued": 570,
+          "extracting": 8,
+          "succeeded": 422,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 567,
+          "redisWaiting": 563
+        },
+        {
+          "t": 147.4,
+          "queued": 560,
+          "extracting": 8,
+          "succeeded": 432,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 559,
+          "redisWaiting": 555
+        },
+        {
+          "t": 150.3,
+          "queued": 552,
+          "extracting": 8,
+          "succeeded": 440,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 348,
+          "redisWaiting": 547
+        },
+        {
+          "t": 153,
+          "queued": 542,
+          "extracting": 7,
+          "succeeded": 451,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 340,
+          "redisWaiting": 538
+        },
+        {
+          "t": 156,
+          "queued": 532,
+          "extracting": 8,
+          "succeeded": 460,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 330,
+          "redisWaiting": 529
+        },
+        {
+          "t": 158.8,
+          "queued": 523,
+          "extracting": 8,
+          "succeeded": 469,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 219,
+          "redisWaiting": 520
+        },
+        {
+          "t": 161.5,
+          "queued": 516,
+          "extracting": 8,
+          "succeeded": 476,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 412,
+          "redisWaiting": 513
+        },
+        {
+          "t": 164.3,
+          "queued": 508,
+          "extracting": 8,
+          "succeeded": 484,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 404,
+          "redisWaiting": 504
+        },
+        {
+          "t": 167,
+          "queued": 499,
+          "extracting": 8,
+          "succeeded": 493,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 394,
+          "redisWaiting": 496
+        },
+        {
+          "t": 169.8,
+          "queued": 489,
+          "extracting": 8,
+          "succeeded": 503,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 485,
+          "redisWaiting": 484
+        },
+        {
+          "t": 172.6,
+          "queued": 483,
+          "extracting": 8,
+          "succeeded": 509,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 480,
+          "redisWaiting": 477
+        },
+        {
+          "t": 175.5,
+          "queued": 471,
+          "extracting": 8,
+          "succeeded": 521,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 470,
+          "redisWaiting": 466
+        },
+        {
+          "t": 178.3,
+          "queued": 460,
+          "extracting": 8,
+          "succeeded": 532,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 459,
+          "redisWaiting": 456
+        },
+        {
+          "t": 181.2,
+          "queued": 450,
+          "extracting": 8,
+          "succeeded": 542,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 448,
+          "redisWaiting": 445
+        },
+        {
+          "t": 183.9,
+          "queued": 442,
+          "extracting": 8,
+          "succeeded": 550,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 440,
+          "redisWaiting": 437
+        },
+        {
+          "t": 186.7,
+          "queued": 430,
+          "extracting": 8,
+          "succeeded": 562,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 429,
+          "redisWaiting": 427
+        },
+        {
+          "t": 189.5,
+          "queued": 421,
+          "extracting": 8,
+          "succeeded": 571,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 220,
+          "redisWaiting": 417
+        },
+        {
+          "t": 192.2,
+          "queued": 413,
+          "extracting": 8,
+          "succeeded": 579,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 412,
+          "redisWaiting": 409
+        },
+        {
+          "t": 195.1,
+          "queued": 406,
+          "extracting": 8,
+          "succeeded": 586,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 404,
+          "redisWaiting": 399
+        },
+        {
+          "t": 197.9,
+          "queued": 398,
+          "extracting": 8,
+          "succeeded": 594,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 391,
+          "redisWaiting": 391
+        },
+        {
+          "t": 200.6,
+          "queued": 385,
+          "extracting": 8,
+          "succeeded": 607,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 384,
+          "redisWaiting": 382
+        },
+        {
+          "t": 203.3,
+          "queued": 378,
+          "extracting": 8,
+          "succeeded": 614,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 378,
+          "redisWaiting": 377
+        },
+        {
+          "t": 206.3,
+          "queued": 372,
+          "extracting": 8,
+          "succeeded": 620,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 370,
+          "redisWaiting": 368
+        },
+        {
+          "t": 209,
+          "queued": 362,
+          "extracting": 8,
+          "succeeded": 630,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 360,
+          "redisWaiting": 358
+        },
+        {
+          "t": 211.8,
+          "queued": 353,
+          "extracting": 8,
+          "succeeded": 639,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 351,
+          "redisWaiting": 349
+        },
+        {
+          "t": 214.7,
+          "queued": 343,
+          "extracting": 8,
+          "succeeded": 649,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 342,
+          "redisWaiting": 341
+        },
+        {
+          "t": 217.4,
+          "queued": 334,
+          "extracting": 8,
+          "succeeded": 658,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 333,
+          "redisWaiting": 330
+        },
+        {
+          "t": 220.2,
+          "queued": 326,
+          "extracting": 8,
+          "succeeded": 666,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 322,
+          "redisWaiting": 320
+        },
+        {
+          "t": 222.9,
+          "queued": 318,
+          "extracting": 8,
+          "succeeded": 674,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 314,
+          "redisWaiting": 310
+        },
+        {
+          "t": 225.8,
+          "queued": 305,
+          "extracting": 8,
+          "succeeded": 687,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 304,
+          "redisWaiting": 300
+        },
+        {
+          "t": 228.5,
+          "queued": 297,
+          "extracting": 8,
+          "succeeded": 695,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 294,
+          "redisWaiting": 293
+        },
+        {
+          "t": 231.2,
+          "queued": 289,
+          "extracting": 8,
+          "succeeded": 703,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 287,
+          "redisWaiting": 284
+        },
+        {
+          "t": 233.9,
+          "queued": 277,
+          "extracting": 8,
+          "succeeded": 715,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 276,
+          "redisWaiting": 276
+        },
+        {
+          "t": 236.8,
+          "queued": 270,
+          "extracting": 8,
+          "succeeded": 722,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 270,
+          "redisWaiting": 268
+        },
+        {
+          "t": 239.5,
+          "queued": 261,
+          "extracting": 8,
+          "succeeded": 731,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 260,
+          "redisWaiting": 258
+        },
+        {
+          "t": 242.3,
+          "queued": 253,
+          "extracting": 8,
+          "succeeded": 739,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 250,
+          "redisWaiting": 250
+        },
+        {
+          "t": 245.1,
+          "queued": 245,
+          "extracting": 8,
+          "succeeded": 747,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 245,
+          "redisWaiting": 244
+        },
+        {
+          "t": 247.9,
+          "queued": 238,
+          "extracting": 8,
+          "succeeded": 754,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 236,
+          "redisWaiting": 234
+        },
+        {
+          "t": 250.6,
+          "queued": 228,
+          "extracting": 8,
+          "succeeded": 764,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 103,
+          "redisWaiting": 226
+        },
+        {
+          "t": 253.3,
+          "queued": 220,
+          "extracting": 8,
+          "succeeded": 772,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 103,
+          "redisWaiting": 218
+        },
+        {
+          "t": 256.2,
+          "queued": 215,
+          "extracting": 8,
+          "succeeded": 777,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 103,
+          "redisWaiting": 211
+        },
+        {
+          "t": 258.9,
+          "queued": 206,
+          "extracting": 8,
+          "succeeded": 786,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 103,
+          "redisWaiting": 202
+        },
+        {
+          "t": 261.7,
+          "queued": 198,
+          "extracting": 8,
+          "succeeded": 794,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 197,
+          "redisWaiting": 195
+        },
+        {
+          "t": 264.4,
+          "queued": 189,
+          "extracting": 8,
+          "succeeded": 803,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 189,
+          "redisWaiting": 187
+        },
+        {
+          "t": 267.1,
+          "queued": 184,
+          "extracting": 8,
+          "succeeded": 808,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 182,
+          "redisWaiting": 180
+        },
+        {
+          "t": 269.8,
+          "queued": 172,
+          "extracting": 8,
+          "succeeded": 820,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 172,
+          "redisWaiting": 170
+        },
+        {
+          "t": 272.6,
+          "queued": 163,
+          "extracting": 8,
+          "succeeded": 829,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 162,
+          "redisWaiting": 161
+        },
+        {
+          "t": 275.5,
+          "queued": 156,
+          "extracting": 8,
+          "succeeded": 836,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 153,
+          "redisWaiting": 150
+        },
+        {
+          "t": 278.3,
+          "queued": 146,
+          "extracting": 8,
+          "succeeded": 846,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 146,
+          "redisWaiting": 144
+        },
+        {
+          "t": 281.1,
+          "queued": 140,
+          "extracting": 8,
+          "succeeded": 852,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 139,
+          "redisWaiting": 138
+        },
+        {
+          "t": 283.8,
+          "queued": 133,
+          "extracting": 8,
+          "succeeded": 859,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 133,
+          "redisWaiting": 132
+        },
+        {
+          "t": 286.8,
+          "queued": 128,
+          "extracting": 8,
+          "succeeded": 864,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 126,
+          "redisWaiting": 122
+        },
+        {
+          "t": 289.6,
+          "queued": 119,
+          "extracting": 8,
+          "succeeded": 873,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 115,
+          "redisWaiting": 114
+        },
+        {
+          "t": 292.3,
+          "queued": 111,
+          "extracting": 8,
+          "succeeded": 881,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 107
+        },
+        {
+          "t": 295.1,
+          "queued": 103,
+          "extracting": 8,
+          "succeeded": 889,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 100
+        },
+        {
+          "t": 297.8,
+          "queued": 94,
+          "extracting": 8,
+          "succeeded": 898,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 91
+        },
+        {
+          "t": 300.6,
+          "queued": 87,
+          "extracting": 8,
+          "succeeded": 905,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 86,
+          "redisWaiting": 85
+        },
+        {
+          "t": 303.3,
+          "queued": 78,
+          "extracting": 8,
+          "succeeded": 914,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 75,
+          "redisWaiting": 72
+        },
+        {
+          "t": 306.2,
+          "queued": 69,
+          "extracting": 8,
+          "succeeded": 923,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 68,
+          "redisWaiting": 66
+        },
+        {
+          "t": 308.9,
+          "queued": 62,
+          "extracting": 8,
+          "succeeded": 930,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 60,
+          "redisWaiting": 59
+        },
+        {
+          "t": 311.7,
+          "queued": 52,
+          "extracting": 8,
+          "succeeded": 940,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 49,
+          "redisWaiting": 49
+        },
+        {
+          "t": 314.4,
+          "queued": 45,
+          "extracting": 8,
+          "succeeded": 947,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 42,
+          "redisWaiting": 39
+        },
+        {
+          "t": 317.1,
+          "queued": 36,
+          "extracting": 8,
+          "succeeded": 956,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 33,
+          "redisWaiting": 31
+        },
+        {
+          "t": 319.9,
+          "queued": 27,
+          "extracting": 8,
+          "succeeded": 965,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 24,
+          "redisWaiting": 22
+        },
+        {
+          "t": 322.6,
+          "queued": 15,
+          "extracting": 8,
+          "succeeded": 977,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 15,
+          "redisWaiting": 13
+        },
+        {
+          "t": 325.5,
+          "queued": 7,
+          "extracting": 8,
+          "succeeded": 985,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 5,
+          "redisWaiting": 4
+        },
+        {
+          "t": 328.2,
+          "queued": 0,
+          "extracting": 6,
+          "succeeded": 994,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 0
+        },
+        {
+          "t": 331,
+          "queued": 0,
+          "extracting": 0,
+          "succeeded": 1000,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 0
+        }
+      ]
+    },
+    {
+      "variant": "B",
+      "slots": 64,
+      "backlog": 1000,
+      "flushedAtS": 0,
+      "completedS": 73.6,
+      "succeeded": 1000,
+      "failed": 0,
+      "lost": 0,
+      "duplicateValueGroups": 0,
+      "llmCalls": 1000,
+      "wastedLlmCalls": 0,
+      "runsNeedingASecondAttempt": 0,
+      "maxAttempt": 1,
+      "throughputBeforeFlush": null,
+      "throughputAfterFlush": 16.05,
+      "longestStallAfterFlushS": 14.1,
+      "invariantViolations": 0,
+      "timeline": [
+        {
+          "t": 11.3,
+          "queued": 1000,
+          "extracting": 0,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 1000,
+          "redisWaiting": 0
+        },
+        {
+          "t": 14.2,
+          "queued": 1000,
+          "extracting": 0,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 1000,
+          "redisWaiting": 0
+        },
+        {
+          "t": 16.9,
+          "queued": 1000,
+          "extracting": 0,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 978,
+          "redisWaiting": 0
+        },
+        {
+          "t": 19.6,
+          "queued": 1000,
+          "extracting": 0,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 796,
+          "redisWaiting": 0
+        },
+        {
+          "t": 22.6,
+          "queued": 1000,
+          "extracting": 0,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 598,
+          "redisWaiting": 0
+        },
+        {
+          "t": 25.4,
+          "queued": 937,
+          "extracting": 63,
+          "succeeded": 0,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 393,
+          "redisWaiting": 191
+        },
+        {
+          "t": 28.3,
+          "queued": 905,
+          "extracting": 64,
+          "succeeded": 31,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 331,
+          "redisWaiting": 132
+        },
+        {
+          "t": 31.1,
+          "queued": 835,
+          "extracting": 64,
+          "succeeded": 101,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 81,
+          "redisWaiting": 60
+        },
+        {
+          "t": 34,
+          "queued": 768,
+          "extracting": 63,
+          "succeeded": 169,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 4,
+          "redisWaiting": 3
+        },
+        {
+          "t": 36.8,
+          "queued": 693,
+          "extracting": 62,
+          "succeeded": 245,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 333,
+          "redisWaiting": 319
+        },
+        {
+          "t": 39.6,
+          "queued": 628,
+          "extracting": 64,
+          "succeeded": 308,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 267,
+          "redisWaiting": 248
+        },
+        {
+          "t": 42.6,
+          "queued": 557,
+          "extracting": 63,
+          "succeeded": 380,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 198,
+          "redisWaiting": 184
+        },
+        {
+          "t": 45.4,
+          "queued": 487,
+          "extracting": 64,
+          "succeeded": 449,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 130,
+          "redisWaiting": 306
+        },
+        {
+          "t": 48.2,
+          "queued": 419,
+          "extracting": 64,
+          "succeeded": 517,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 400,
+          "redisWaiting": 388
+        },
+        {
+          "t": 51,
+          "queued": 353,
+          "extracting": 64,
+          "succeeded": 583,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 334,
+          "redisWaiting": 318
+        },
+        {
+          "t": 53.8,
+          "queued": 279,
+          "extracting": 63,
+          "succeeded": 658,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 268,
+          "redisWaiting": 259
+        },
+        {
+          "t": 56.7,
+          "queued": 217,
+          "extracting": 64,
+          "succeeded": 719,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 202,
+          "redisWaiting": 185
+        },
+        {
+          "t": 59.4,
+          "queued": 147,
+          "extracting": 63,
+          "succeeded": 790,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 136,
+          "redisWaiting": 122
+        },
+        {
+          "t": 62.5,
+          "queued": 74,
+          "extracting": 64,
+          "succeeded": 862,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 48,
+          "redisWaiting": 34
+        },
+        {
+          "t": 65.3,
+          "queued": 0,
+          "extracting": 53,
+          "succeeded": 947,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 0
+        },
+        {
+          "t": 68,
+          "queued": 0,
+          "extracting": 4,
+          "succeeded": 996,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 0
+        },
+        {
+          "t": 70.7,
+          "queued": 0,
+          "extracting": 1,
+          "succeeded": 999,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 0
+        },
+        {
+          "t": 73.6,
+          "queued": 0,
+          "extracting": 0,
+          "succeeded": 1000,
+          "failed": 0,
+          "superseded": 0,
+          "dispatchedRecently": 0,
+          "redisWaiting": 0
+        }
+      ]
+    }
+  ]
+}
