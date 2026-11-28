@@ -174,7 +174,10 @@ const scenarios = {
       assert(live.status === 200, 'liveness stays up (no restart storm)');
       const up = await uploadNew('lease', 'lease-excerpt-001', 'Postgres down check');
       console.log(`   upload with Postgres down → ${up.status} ${up.body?.error?.code ?? ''}`);
-      assert(up.status === 500, 'upload refused while the system of record is down');
+      assert(
+        up.status === 503 && up.body?.error?.code === 'DATABASE_UNAVAILABLE',
+        'upload refused with a retryable 503 while the system of record is down',
+      );
     } finally {
       sh('docker compose start postgres');
     }

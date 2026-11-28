@@ -7,16 +7,17 @@ readiness and liveness, tries an upload, starts Postgres, checks nothing was hal
 uploads and extracts a new document without restarting the API or workers.
 
 **Measured on the live stack (2026-11-28):** `/readyz` → `503 {"postgres":"down","redis":"up"}`;
-`/healthz` → `200`; upload → `500 INTERNAL_ERROR`; after Postgres returned: document count unchanged
-(3 → 3), and a new upload was extracted. Whole scenario 16 s. The in-flight-extraction rows below
+`/healthz` → `200`; upload → `503 DATABASE_UNAVAILABLE` with `Retry-After: 5`; after Postgres returned:
+document count unchanged (4 → 4), and a new upload was extracted. (Before the A4 fix in
+[AUDIT](../../AUDIT.md) the upload answered `500 INTERNAL_ERROR`.) The in-flight-extraction rows below
 are derived from the code paths; the scenario doesn't stop Postgres mid-extraction.
 
 ## What each component does
 
 | Component        | While Postgres is down                                                                                                  | When it returns                                                                                   |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| API: writes      | Upload, new version, retry, review → transaction fails → `500 INTERNAL_ERROR`. Nothing written, nothing dispatched       | Works on the next request (Prisma reconnects)                                                     |
-| API: reads       | `500`                                                                                                                   | Works on the next request                                                                         |
+| API: writes      | Upload, new version, retry, review → transaction fails → `503 DATABASE_UNAVAILABLE` (retryable). Nothing written, nothing dispatched| Works on the next request (Prisma reconnects)                                                     |
+| API: reads       | `503`                                                                                                                   | Works on the next request                                                                         |
 | API: health      | `/healthz` 200 (process is fine, don't restart it); `/readyz` **503 `down`**                                            | `/readyz` 200                                                                                     |
 | UI               | Keeps the last data it had; queries retry up to 3 times; the banner shows "The server is having trouble…"               | Next poll refreshes; banner disappears within 15 s                                                |
 | Worker: new jobs | `claimRun` throws → job fails in BullMQ → re-delivered with backoff (5 s, 10 s, 20 s, 40 s); after 5 transport attempts the job is marked failed in Redis | The run is still `queued` in Postgres, so the reconciler re-dispatches it (it removes the failed leftover job first) |
@@ -38,7 +39,7 @@ sequenceDiagram
   note over P: Postgres stops
   U->>A: POST /documents
   A->>P: BEGIN … (connection refused)
-  A-->>U: 500 INTERNAL_ERROR (nothing written)
+  A-->>U: 503 DATABASE_UNAVAILABLE (nothing written)
   Q->>W: job {runId} (queued before the outage)
   W->>P: claimRun (fails)
   W-->>Q: throw → backoff
