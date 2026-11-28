@@ -41,13 +41,12 @@ the database (if any), and the test that would fail if it broke.
 | P4  | Revised invoice leaves exactly the changed values to review               | carry-over rule (B4)                                              | carryover unit test, ledger, api, chaos `reextract`           |
 | P5  | Earlier versions and their reviews stay queryable                         | no deletes; `GET …/versions/:n`                                   | api: "404s unknown documents and versions" + version views    |
 | P6  | Only the current version is reviewable                                    | `VERSION_NOT_CURRENT` under `FOR SHARE`                          | api tests                                                     |
+| P8  | A Postgres outage refuses writes cleanly and recovers without restarts | single-transaction writes, liveness independent of Postgres (F7) | chaos `pg-down` |
 | P7  | An uploaded file is only ever served as a PDF                             | stored and served as `application/pdf` with `nosniff` (R5)       | api: "never serves an upload as anything but a PDF…"          |
 
 ## Not enforced (known limits)
 
 | Gap                                                          | Where discussed                    |
 | ------------------------------------------------------------ | ---------------------------------- |
-| Postgres outage behaviour is reasoned, not tested            | [F7](../failures/F7-postgres-down.md) |
-| The detail response is two reads, not one snapshot           | [R4](../flows/R4-get-document.md)  |
 | A quote occurring twice is highlighted at its first occurrence | [B3](../flows/B3-evidence-validation.md) |
 | No authentication; every review is by `reviewer`             | root README, X5                    |

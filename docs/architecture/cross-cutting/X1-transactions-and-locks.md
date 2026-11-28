@@ -34,8 +34,9 @@ committed state of that document (versions, runs, reviews). The lock provides th
 | `reconcile`              | worker (B5)                | one tx                            | **advisory xact lock 7340001** (try, non-blocking)          | expired leases only; due runs by `last_dispatched_at`                      |
 | `markDispatched`         | API (R1/R2/R7), reconciler | single `updateMany`               | run rows                                                   | — (idempotent timestamp)                                                   |
 
-Reads (`listDocuments`, `getDocument`, `getProgress`, `getVersionFile`) take no locks and run
-outside transactions (see the R4 note on the detail page's two reads).
+Reads take no locks. `getDocument` runs its reads in one `REPEATABLE READ` transaction so the
+detail response is a single snapshot (R4); `listDocuments`, `getProgress` and `getVersionFile` are
+single queries outside a transaction.
 
 ## Which operations wait for which
 

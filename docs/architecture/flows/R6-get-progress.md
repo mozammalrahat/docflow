@@ -45,7 +45,7 @@ While the current version is still extracting it has no values, so every count i
 ## Code
 
 - Route: [apps/api/src/routes/documents.ts:98](../../../apps/api/src/routes/documents.ts#L98)
-- Query: [packages/db/src/queries.ts:282](../../../packages/db/src/queries.ts#L282) (`getProgress`)
+- Query: [packages/db/src/queries.ts:295](../../../packages/db/src/queries.ts#L295) (`getProgress`)
 - Buckets: [packages/core/src/review.ts](../../../packages/core/src/review.ts) (`computeProgress`)
 
 ## Tests

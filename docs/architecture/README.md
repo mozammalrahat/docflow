@@ -59,7 +59,7 @@ Measurements are from 2026-11-28 with real Gemini.
 | [F4 — New version mid-extraction](failures/F4-superseded-mid-run.md) | `supersede` | `supersededRuns: 1`, v1 superseded, v2 extracted              |
 | [F5 — LLM and parsing errors](failures/F5-llm-errors.md)        | —                | integration tests with a fake provider                        |
 | [F6 — Duplicates and races](failures/F6-duplicate-delivery.md)  | (asserted inside `kill-worker`, `flushall`) | no duplicate values in any run              |
-| [F7 — Postgres down](failures/F7-postgres-down.md)              | —                | **not automated**; derived from code paths                    |
+| [F7 — Postgres down](failures/F7-postgres-down.md)              | `pg-down`        | readiness `503`, upload `500` (nothing written), recovered without restarts |
 
 ## Cross-cutting views
 
@@ -140,34 +140,40 @@ happens if that step fails.
 Things noticed while checking the diagrams against the code. Recorded here; any fix lands in its
 own commit and is marked "Fixed" below.
 
-1. **The worker has no health check.** The compose file defines one for postgres, redis and api,
-   but not for the worker, so `docker compose ps` shows a hung worker as healthy. The reconciler
-   still recovers its runs via lease expiry, so this is an observability gap, not a correctness one.
-2. **The UI never shows `gap_detail`.** For gaps, the worker stores only `gap_reason` and
-   `gap_detail` (`raw_value` and `evidence` stay NULL, and the `extracted_values_gap_shape` CHECK
-   requires `evidence` to be NULL). The detail holds the useful part: the model's own explanation
-   for `not_found`, or the rejected quote for `evidence_not_in_document`. The gap card shows only the
-   generic reason label, and its "Model suggested" / "Unverified quote" lines can never render.
-   Small fix: show `gapDetail` on gap cards and drop the dead lines.
+1. **Fixed — the worker had no health check.** The reconciler now touches `/tmp/worker-alive`
+   after every round (every 10 s, leader or not), and the compose health check fails if the file is
+   older than 60 s, so a hung worker shows as unhealthy. Verified: fresh file → exit 0, file
+   back-dated 2 minutes → exit 1, next round → exit 0. See [02](02-containers-deployment.md).
+2. **Fixed — the UI never showed `gap_detail`.** Gap cards now show it: the model's own
+   explanation for `not_found`, or the rejected quote for `evidence_not_in_document`. The two lines
+   that could never render (`rawValue` / `evidence` are always NULL on gaps) are gone.
 3. **Fixed — stored cross-site scripting through the original-PDF endpoint.** Uploads kept the
    client-declared content type and `GET …/file` served it back `inline` from the app's own origin
    (verified: HTML uploaded as `text/html` came back as `text/html`). Uploads now always store, and
    the endpoint always serves, `application/pdf` with `X-Content-Type-Options: nosniff`, covered by
    a regression test. Details in [R5](flows/R5-get-file.md).
-4. **The detail response is two reads, not one snapshot.** A version committed between them can
-   make one response briefly inconsistent; the next poll corrects it and writes are guarded
-   server-side. See [R4](flows/R4-get-document.md).
-5. **The root README overstated review timing.** It said a review made while v2 is extracting is
-   carried over; in fact v1 stops being reviewable the moment v2 is uploaded. Corrected in the README
-   alongside this documentation (see [R8](flows/R8-review-value.md)).
-6. **Recovery after a SIGKILLed worker takes a lease length.** BullMQ's stall check re-delivers the
-   job sooner, but the run's lease is still live, so that delivery is skipped; the reconciler
-   recovers the run once the 60 s lease expires (≤ 70 s). Correct, just not faster. See
-   [B2](flows/B2-process-run.md) and [B5](flows/B5-reconciler.md).
-7. **Ambiguous quotes highlight their first occurrence.** The number of matches is computed but not
-   stored or shown. See [B3](flows/B3-evidence-validation.md).
-8. **Postgres outages are not tested automatically.** Behaviour is derived from the transaction
-   boundaries and failure paths, not measured. A `pg-down` chaos scenario would close this. See
-   [F7](failures/F7-postgres-down.md).
-9. **Development-only exposure.** Postgres (5432) and Redis (6379) are published to the host and
-   use `app`/`app` credentials. Fine for a local stack; a deployment must not do this.
+4. **Fixed — the detail response was two reads, not one snapshot.** `getDocument` now reads the
+   document, its versions and the viewed version in one `REPEATABLE READ` transaction. See
+   [R4](flows/R4-get-document.md).
+5. **Fixed — the root README overstated review timing.** It said a review made while v2 is
+   extracting is carried over; in fact v1 stops being reviewable the moment v2 is uploaded (see
+   [R8](flows/R8-review-value.md)).
+6. **Open — recovery after a SIGKILLed worker takes a lease length.** BullMQ's stall check
+   re-delivers the job sooner, but the run's lease is still live, so that delivery is skipped; the
+   reconciler recovers the run once the 60 s lease expires (≤ 70 s). Correct, just not faster.
+   Shortening it means a shorter lease (X2). See [B2](flows/B2-process-run.md), [B5](flows/B5-reconciler.md).
+7. **Open — ambiguous quotes highlight their first occurrence.** The number of matches is computed
+   but not stored or shown; fixing it needs a new column. See [B3](flows/B3-evidence-validation.md).
+8. **Fixed — Postgres outages were not tested.** New chaos scenario `pg-down`: readiness `503`,
+   liveness `200`, upload `500` with nothing written, then everything recovers without restarting
+   any app container. See [F7](failures/F7-postgres-down.md).
+9. **Partly fixed — development-only exposure.** Postgres, Redis and the API port are now published
+   on `127.0.0.1` only, so they aren't reachable from the network. The `app`/`app` credentials
+   remain local-development defaults; a deployment must use real secrets.
+10. **Fixed — the `db` integration tests wiped the local stack.** They truncated the default schema,
+    the same one the running stack uses, so `pnpm test:integration` with the README's
+    `DATABASE_URL` deleted all documents and reviews (found when `pg-down` counted 3 documents
+    instead of 13). They now run in their own `db_it` schema like the API (`api_it`) and worker
+    (`worker_it`) suites. Verified: the stack's document count is unchanged across a full run.
+11. **Fixed — `@app/core` looked unused in the API.** No source file imports it, but the
+    integration test does; it is now a dev dependency, so the production image no longer bundles it.

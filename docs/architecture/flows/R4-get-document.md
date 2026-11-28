@@ -39,10 +39,10 @@ sequenceDiagram
 | #     | Component      | What happens                                                                                                                         | Reads                                                                                                         | Tx · lock                    | If this step fails →                                                   |
 | ----- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------- |
 | 1–2   | Browser → API  | `useDocument(id, v?)`; URL `?v=n` selects a version, absent means current                                                             | —                                                                                                             | —                            | Network error → retried; cached view stays                            |
-| 3     | API → Postgres | `getDocument` Q1: the document and the list of versions with each one's latest run status (for the version dropdown)                  | `documents`, `document_versions`, `extraction_runs`                                                           | plain read                   | —                                                                      |
+| 3     | API → Postgres | `getDocument` Q1: the document and the list of versions with each one's latest run status (for the version dropdown)                  | `documents`, `document_versions`, `extraction_runs`                                                           | one `REPEATABLE READ` tx (Q1 + Q2) | —                                                                      |
 | 4–5   | API            | 404s                                                                                                                                 | —                                                                                                             | —                            | UI shows "Could not load this document" with a link back              |
 | 6     | API            | Document status derived from the **current** version, even when viewing an older one                                                 | —                                                                                                             | —                            | —                                                                      |
-| 7     | API → Postgres | `getVersionView` Q2: everything about the target version                                                                             | `document_versions.parsed_text`, `extraction_runs`, `extracted_values`, `value_reviews` (latest + history), previous `extracted_values` and their latest review | plain read, separate from Q1 | —                                                                      |
+| 7     | API → Postgres | `getVersionView` Q2: everything about the target version                                                                             | `document_versions.parsed_text`, `extraction_runs`, `extracted_values`, `value_reviews` (latest + history), previous `extracted_values` and their latest review | same tx and snapshot as Q1   | —                                                                      |
 | 8     | API            | `effectiveValue` for each value and its previous value; progress buckets                                                             | —                                                                                                             | —                            | —                                                                      |
 | 9–10  | API → Browser  | `toDetail`: `normalized_value` → `value`, `parsed_text` → `text`, dates → ISO                                                         | —                                                                                                             | —                            | —                                                                      |
 | 11    | Browser        | `groupValues` orders the queue; `evidenceSegments` builds highlight spans (overlapping quotes get both value ids)                    | —                                                                                                             | —                            | —                                                                      |
@@ -55,7 +55,7 @@ sequenceDiagram
 | `value`, `rawValue`                     | `normalized_value`, `raw_value`                    | Display (formatted by type); canonical value in a tooltip     |
 | `effectiveValue`                        | latest review's correction, else `value`           | The value shown as "current truth"; extracted one struck out |
 | `evidence`, `evidenceStart/End`         | validated quote + offsets into `text`              | Quote under the value; highlight and scroll in the text pane |
-| `isGap`, `gapReason`, `gapDetail`       | validation result                                  | "Not found" group with the reason label                      |
+| `isGap`, `gapReason`, `gapDetail`       | validation result                                  | "Not found" group with the reason label and the detail      |
 | `consistency`                           | `value_not_in_evidence` check                      | Amber "Check: value not visible in the quote" chip           |
 | `changeKind`, `previous`                | carry-over plan, baseline value + its latest review | "Changed" chip, "In v1: … (approved)"                         |
 | `reviewState`, `reviewCarried`, `latestReview`, `reviewHistory` | denormalised columns + `value_reviews` | Chips, "Carried over from the previous version", history list |
@@ -69,19 +69,18 @@ sequenceDiagram
 
 ## Notes and findings
 
-- **Q1 and Q2 are separate reads, not one snapshot.** If a new version is committed between them,
-  the response can momentarily disagree with itself (e.g. `versions` doesn't list the version that
-  `version` describes, or `isCurrent` is stale). Harmless here because the next poll (≤ 2 s while
-  extracting) corrects it and writes are guarded server-side (`VERSION_NOT_CURRENT`). Running both
-  reads in one `REPEATABLE READ` transaction would remove it.
+- **Fixed: Q1 and Q2 run in one `REPEATABLE READ` transaction.** They used to be separate reads,
+  so a version committed between them could make one response disagree with itself (`versions`
+  missing the version that `version` describes, or a stale `isCurrent`). Now both see the same
+  snapshot.
 - Every value's full review history is returned on every poll. Fine at this size; at scale the
   history would load on demand.
-- `gapDetail` is in the response, but the UI doesn't show it (finding 2 in the index).
+- `gapDetail` is shown on gap cards: the model's explanation, or the quote that failed verification.
 
 ## Code
 
 - Routes: [apps/api/src/routes/documents.ts:72](../../../apps/api/src/routes/documents.ts#L72), [:78](../../../apps/api/src/routes/documents.ts#L78)
-- Queries: [packages/db/src/queries.ts:160](../../../packages/db/src/queries.ts#L160) (`getDocument`), [:206](../../../packages/db/src/queries.ts#L206) (`getVersionView`)
+- Queries: [packages/db/src/queries.ts:165](../../../packages/db/src/queries.ts#L165) (`getDocument`), [:206](../../../packages/db/src/queries.ts#L219) (`getVersionView`)
 - Serialisation: [apps/api/src/serialize.ts](../../../apps/api/src/serialize.ts)
 - UI: [apps/web/src/pages/DocumentPage.tsx](../../../apps/web/src/pages/DocumentPage.tsx), [apps/web/src/components/ValueCard.tsx](../../../apps/web/src/components/ValueCard.tsx), [apps/web/src/components/EvidencePane.tsx](../../../apps/web/src/components/EvidencePane.tsx), [apps/web/src/lib/review-order.ts](../../../apps/web/src/lib/review-order.ts)
 

@@ -56,7 +56,7 @@ as `application/pdf` with `nosniff`. The regression test fails on the old code a
 ## Code
 
 - Route: [apps/api/src/routes/documents.ts:83](../../../apps/api/src/routes/documents.ts#L83)
-- Query: [packages/db/src/queries.ts:304](../../../packages/db/src/queries.ts#L304) (`getVersionFile`)
+- Query: [packages/db/src/queries.ts:317](../../../packages/db/src/queries.ts#L317) (`getVersionFile`)
 - Where the type is set: [apps/api/src/upload.ts](../../../apps/api/src/upload.ts) (`PDF_MIME`), [packages/db/src/documents.ts](../../../packages/db/src/documents.ts) (`insertVersion`)
 
 ## Tests

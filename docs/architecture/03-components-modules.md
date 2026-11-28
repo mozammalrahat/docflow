@@ -116,5 +116,6 @@ test, build → integration tests against service containers → a Docker build.
 
 ## Findings
 
-- `apps/api/package.json` lists `@app/core` as a dependency but no file in `apps/api/src` imports
-  it. Harmless; it can be removed so the declared graph matches the real one.
+- Fixed: `apps/api` listed `@app/core` as a runtime dependency although only its integration test
+  imports it. It is now a dev dependency, so the declared graph matches the code and the production
+  image no longer bundles it.

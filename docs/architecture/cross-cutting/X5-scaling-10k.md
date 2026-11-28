@@ -37,7 +37,7 @@ flowchart LR
 | PDF bytes             | `bytea` in `document_files`                                 | Object storage, content-addressed by sha256; Postgres keeps the key and metadata; uploads via signed URL            | Backups, replication and vacuum get slow with large blobs in the database      |
 | Document list         | All documents, all current-version values, every poll       | Cursor pagination, server-side filters ("needs my review", type, status), sort by activity                          | R3 is O(documents × fields) per poll                                           |
 | Progress counts       | `computeProgress` over the values on each read              | A `document_progress` row updated in the review / commit transaction (same lock already held)                       | List queries become O(page size)                                                |
-| Detail page           | Two reads; full review history on every poll                | One `REPEATABLE READ` snapshot; history loaded on demand                                                             | Consistency (R4 finding) and payload size                                       |
+| Detail page           | One `REPEATABLE READ` snapshot; full review history on every poll | History loaded on demand; served from a read replica                                                             | Consistency (R4 finding) and payload size                                       |
 | UI freshness          | Poll 2 s / 15 s                                              | SSE per document list / document, fed by `LISTEN/NOTIFY` on run and review changes; polling as fallback              | Many reviewers × idle polling becomes most of the API's traffic                |
 | LLM throughput        | 2 workers × 2 concurrency, no rate limit                    | BullMQ rate limiter per API key; autoscale workers on queue depth; Gemini Batch API for bulk backfills; context caching for the fixed prompt | Provider rate limits become the bottleneck; batch is cheaper for non-interactive work |
 | Large documents       | One request with the whole text                              | Page-chunked extraction; evidence carries a page number; validation stays linear via the offset map                 | Context limits and cost                                                         |
@@ -68,9 +68,6 @@ flowchart LR
 
 | Gap                                                    | Where                                        |
 | ------------------------------------------------------ | -------------------------------------------- |
-| Worker health check                                    | [README finding 1](../README.md#findings-while-documenting) |
-| `gap_detail` not shown in the UI                       | finding 2                                    |
-| Detail response is not one snapshot                    | [R4](../flows/R4-get-document.md)            |
-| Postgres outage untested                               | [F7](../failures/F7-postgres-down.md)        |
 | Ambiguous quotes not flagged                           | [B3](../flows/B3-evidence-validation.md)     |
-| Postgres and Redis ports published, default credentials | finding 9                                   |
+| Local-development credentials (`app`/`app`)            | [finding 9](../README.md#findings-while-documenting) |
+| Recovery after SIGKILL waits for the lease             | [finding 6](../README.md#findings-while-documenting) |

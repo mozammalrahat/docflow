@@ -42,14 +42,15 @@ which is a decent demo of failure-as-a-state. Add the key, `docker compose up -d
 **Break it on purpose.** `node scripts/chaos.mjs` runs the brief's failure scenarios against the
 running stack and asserts the outcome (or name some: `node scripts/chaos.mjs kill-worker flushall`):
 
-| Scenario       | What it does                                        | Asserts                                                    |
-| -------------- | --------------------------------------------------- | ---------------------------------------------------------- |
-| reextract      | approve v1 of the invoice, upload v2                | exactly `due_date`, `total_amount` pending; 3 carried over |
-| instant-upload | time `POST /documents`                              | `202 queued` in < 1 s                                      |
-| supersede      | upload v2 while v1 is still extracting              | v1 superseded, v2 extracted                                |
-| kill-worker    | `docker compose kill worker` (SIGKILL) mid-LLM-call | completes after restart, no duplicate values               |
-| redis-down     | stop Redis, upload, start Redis                     | upload still `202`; extracted after Redis returns          |
-| flushall       | `FLUSHALL` + `docker compose restart`               | same documents, same values, nothing stuck                 |
+| Scenario       | What it does                                        | Asserts                                                                   |
+| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
+| reextract      | approve v1 of the invoice, upload v2                | exactly `due_date`, `total_amount` pending; 3 carried over                |
+| instant-upload | time `POST /documents`                              | `202 queued` in < 1 s                                                     |
+| supersede      | upload v2 while v1 is still extracting              | v1 superseded, v2 extracted                                               |
+| kill-worker    | `docker compose kill worker` (SIGKILL) mid-LLM-call | completes after restart, no duplicate values                              |
+| redis-down     | stop Redis, upload, start Redis                     | upload still `202`; extracted after Redis returns                         |
+| pg-down        | stop Postgres, upload, start Postgres, upload again | readiness `503`; upload `500`, nothing written; recovers without restarts |
+| flushall       | `FLUSHALL` + `docker compose restart`               | same documents, same values, nothing stuck                                |
 
 **Develop without Docker for the apps**
 
@@ -61,7 +62,8 @@ export GEMINI_API_KEY=...                  # the apps don't read .env themselves
 pnpm dev                                   # api :3000, worker, web :5173 (Vite proxies /api)
 
 pnpm turbo run lint typecheck test build   # what CI runs
-pnpm test:integration                      # real Postgres + Redis (uses the exports above)
+pnpm test:integration                      # real Postgres + Redis, in their own schemas
+                                           # (db_it, api_it, worker_it): the stack's data is untouched
 ```
 
 The raw prompt and response of every LLM attempt are in the `llm_calls` table:

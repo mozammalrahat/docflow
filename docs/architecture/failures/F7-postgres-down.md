@@ -2,8 +2,14 @@
 
 Postgres is the system of record, so this is the one failure that stops the system. The design goal
 is that it **stops cleanly**: nothing half-written, nothing lost, and everything resumes on its own
-when Postgres returns. **Chaos scenario:** none (not automated); behaviour below is derived from the
-code paths and the transaction boundaries, not measured.
+when Postgres returns. **Chaos scenario:** `node scripts/chaos.mjs pg-down` — stops Postgres, checks
+readiness and liveness, tries an upload, starts Postgres, checks nothing was half-written, then
+uploads and extracts a new document without restarting the API or workers.
+
+**Measured on the live stack (2026-11-28):** `/readyz` → `503 {"postgres":"down","redis":"up"}`;
+`/healthz` → `200`; upload → `500 INTERNAL_ERROR`; after Postgres returned: document count unchanged
+(3 → 3), and a new upload was extracted. Whole scenario 16 s. The in-flight-extraction rows below
+are derived from the code paths; the scenario doesn't stop Postgres mid-extraction.
 
 ## What each component does
 
@@ -55,9 +61,8 @@ sequenceDiagram
 
 ## Notes and findings
 
-- **Not tested by automation.** There is no chaos scenario or integration test that stops Postgres.
-  A `pg-down` scenario (stop postgres, upload expecting 500, start it, upload and extract) would
-  close this gap.
+- **Fixed: this used to be untested.** The `pg-down` chaos scenario now covers the request side
+  and recovery. Stopping Postgres in the middle of an extraction is still only reasoned about.
 - An LLM answer obtained during the outage is discarded (the commit fails), so the retry calls
   Gemini again. Correct and simple; caching the response per attempt would save tokens if outages
   were frequent.

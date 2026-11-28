@@ -60,12 +60,13 @@ sequenceDiagram
 - The compose health check uses `/healthz`, so `docker compose up --wait` doesn't wait for Postgres
   readiness; it doesn't need to, because `api` only starts after `migrate` has succeeded against a
   healthy Postgres.
-- The worker exposes no health endpoint at all (finding 1 in the index).
+- The worker has no HTTP endpoint; its container health check reads the age of a file the
+  reconciler touches every round (stale after 60 s ⇒ unhealthy). See [02](../02-containers-deployment.md).
 
 ## Code
 
 - [apps/api/src/app.ts:36](../../../apps/api/src/app.ts#L36) (`/healthz`), [:42](../../../apps/api/src/app.ts#L42) (`/readyz`)
-- [packages/db/src/queries.ts:319](../../../packages/db/src/queries.ts#L319) (`ping`), [packages/queue/src/index.ts](../../../packages/queue/src/index.ts) (`pingQueue`)
+- [packages/db/src/queries.ts:332](../../../packages/db/src/queries.ts#L332) (`ping`), [packages/queue/src/index.ts](../../../packages/queue/src/index.ts) (`pingQueue`)
 - UI: `HealthBanner` in [apps/web/src/App.tsx](../../../apps/web/src/App.tsx)
 
 ## Tests
