@@ -1,12 +1,20 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { DocumentListItem } from '@app/contracts';
 import { NewVersionButton, UploadForm } from '../components/UploadForm';
 import { ProgressBar, StatusBadge, useNotice } from '../components/ui';
+import { LIST_PAGE_SIZE } from '../lib/api';
 import { DOC_TYPE_LABEL, relativeTime } from '../lib/format';
 import { useDocuments, useRetry } from '../lib/queries';
 
 export function DocumentsPage() {
-  const docs = useDocuments();
+  // Cursors of the pages above the current one; the first page has no cursor.
+  const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
+  const cursor = cursors.at(-1);
+  const docs = useDocuments(cursor);
+  const pageIndex = cursors.length - 1;
+  const shown = docs.data?.documents.length ?? 0;
+  const from = pageIndex * LIST_PAGE_SIZE + 1;
 
   return (
     <div className="documents-page">
@@ -14,6 +22,30 @@ export function DocumentsPage() {
         <div className="card-head">
           <h2>Documents</h2>
           {docs.isFetching && !docs.isPending && <span className="muted small">refreshing…</span>}
+          {docs.data && docs.data.total > 0 && (
+            <div className="pager">
+              <span className="muted small">
+                {from}–{from + shown - 1} of {docs.data.total}
+              </span>
+              <button
+                type="button"
+                disabled={pageIndex === 0}
+                onClick={() => setCursors((c) => c.slice(0, -1))}
+              >
+                ← Newer
+              </button>
+              <button
+                type="button"
+                disabled={!docs.data.nextCursor || docs.isPlaceholderData}
+                onClick={() => {
+                  const next = docs.data?.nextCursor;
+                  if (next) setCursors((c) => [...c, next]);
+                }}
+              >
+                Older →
+              </button>
+            </div>
+          )}
         </div>
         {docs.isPending ? (
           <p className="muted">Loading…</p>

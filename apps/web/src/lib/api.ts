@@ -11,6 +11,7 @@ import type {
 /** Thin typed client over the HTTP API. The SPA always calls `/api/*` (Vite proxy in dev, nginx in Docker). */
 
 const BASE = '/api';
+export const LIST_PAGE_SIZE = 25;
 
 export class ApiRequestError extends Error {
   constructor(
@@ -43,7 +44,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  listDocuments: () => request<DocumentList>('/documents'),
+  /** One page of the review list; `cursor` comes from the previous page's `nextCursor`. */
+  listDocuments: (cursor?: string, limit = LIST_PAGE_SIZE) =>
+    request<DocumentList>(
+      `/documents?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+    ),
 
   getDocument: (id: string, versionNo?: number) =>
     request<DocumentDetail>(

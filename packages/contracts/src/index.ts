@@ -57,7 +57,21 @@ export const DocumentListItem = z.object({
 });
 export type DocumentListItem = z.infer<typeof DocumentListItem>;
 
-export const DocumentList = z.object({ documents: z.array(DocumentListItem) });
+/**
+ * One page of the review list, newest first. Pass `nextCursor` back as `?cursor=` for the next
+ * (older) page; it is null on the last page. `total` counts all documents.
+ */
+export const DocumentList = z.object({
+  documents: z.array(DocumentListItem),
+  nextCursor: z.string().nullable(),
+  total: z.number().int(),
+});
+
+export const DocumentListQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  cursor: z.string().max(200).optional(),
+});
+export type DocumentListQuery = z.infer<typeof DocumentListQuery>;
 export type DocumentList = z.infer<typeof DocumentList>;
 
 export const Review = z.object({

@@ -35,8 +35,8 @@ flowchart LR
 | Concern               | Today                                                       | At 10,000 documents                                                                                                 | Why it changes                                                                 |
 | --------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | PDF bytes             | `bytea` in `document_files`                                 | Object storage, content-addressed by sha256; Postgres keeps the key and metadata; uploads via signed URL            | Backups, replication and vacuum get slow with large blobs in the database      |
-| Document list         | All documents, all current-version values, every poll       | Cursor pagination, server-side filters ("needs my review", type, status), sort by activity                          | R3 is O(documents × fields) per poll                                           |
-| Progress counts       | `computeProgress` over the values on each read              | A `document_progress` row updated in the review / commit transaction (same lock already held)                       | List queries become O(page size)                                                |
+| Document list         | **Done:** keyset pages of 25 (`?limit=&cursor=`), one SQL statement per page | Server-side filters ("needs my review", type, status), sort by activity                                            | Was O(documents × fields) per poll and failed above 32,767 docs; now ~11 ms at 100 k ([bench](../../bench/RESULTS.md)) |
+| Progress counts       | **Done for the list:** `count(*) FILTER` per row of the page in SQL | A `document_progress` row only if filters need to sort/filter by progress                                        | The list is already O(page size)                                               |
 | Detail page           | One `REPEATABLE READ` snapshot; full review history on every poll | History loaded on demand; served from a read replica                                                             | Consistency (R4 finding) and payload size                                       |
 | UI freshness          | Poll 2 s / 15 s                                              | SSE per document list / document, fed by `LISTEN/NOTIFY` on run and review changes; polling as fallback              | Many reviewers × idle polling becomes most of the API's traffic                |
 | LLM throughput        | 2 workers × 2 concurrency, no rate limit                    | BullMQ rate limiter per API key; autoscale workers on queue depth; Gemini Batch API for bulk backfills; context caching for the fixed prompt | Provider rate limits become the bottleneck; batch is cheaper for non-interactive work |
@@ -55,7 +55,7 @@ flowchart LR
 | Extraction size (one page)                       | ~700 input tokens per call (measured), a few hundred output tokens; multiply by 10,000 and the current price of the configured model (the `llm_calls` table records exact token counts per call) |
 | Extraction time per document                     | ~2–3 s; 4 parallel slots ≈ 1.5–2 documents/s ≈ 10,000 in ~1.5–2 h         |
 | Rows                                             | ~10,000 documents × ~5 fields × versions ≈ 50–100k values: trivial for Postgres |
-| What hits limits first                           | the LLM rate limit, then list-page queries without pagination, then idle polling |
+| What hits limits first                           | the LLM rate limit (extraction scales linearly to 128 slots / 49 docs/s in the bench); the list no longer limits (paginated) |
 
 ## What deliberately stays the same
 

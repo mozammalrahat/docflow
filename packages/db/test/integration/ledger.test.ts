@@ -334,8 +334,85 @@ describe('seed', () => {
       'doc-report-001',
     ]);
     expect((await seedFixtures(db, FIXTURES_DIR)).skipped).toHaveLength(3);
-    const docs = await listDocuments(db);
-    expect(docs).toHaveLength(3);
-    expect(docs.every((d) => d.currentVersionNo === 1 && d.status === 'queued')).toBe(true);
+    const page = await listDocuments(db);
+    expect(page.total).toBe(3);
+    expect(page.documents).toHaveLength(3);
+    expect(page.nextCursor).toBeNull();
+    expect(page.documents.every((d) => d.currentVersionNo === 1 && d.status === 'queued')).toBe(true);
+  });
+});
+
+describe('review list (keyset pagination, progress in SQL)', () => {
+  it('pages newest-first through every document exactly once, including same-timestamp ties', async () => {
+    const created: string[] = [];
+    for (let i = 0; i < 7; i++) created.push((await newInvoice()).documentId);
+    // Force ties: several documents share one created_at, so the id tie-breaker must order them.
+    await db.document.updateMany({
+      where: { id: { in: created.slice(2, 6) } },
+      data: { createdAt: new Date('2026-01-01T00:00:00.000Z') },
+    });
+
+    const seen: string[] = [];
+    let cursor = null;
+    let pages = 0;
+    do {
+      const page = await listDocuments(db, { limit: 3, cursor });
+      expect(page.total).toBe(7);
+      expect(page.documents.length).toBeLessThanOrEqual(3);
+      seen.push(...page.documents.map((d) => d.id));
+      cursor = page.nextCursor;
+      pages++;
+    } while (cursor);
+
+    expect(pages).toBe(3);
+    expect(new Set(seen).size).toBe(7);
+    expect([...seen].sort()).toEqual([...created].sort());
+    // Same order as one big page.
+    expect((await listDocuments(db, { limit: 50 })).documents.map((d) => d.id)).toEqual(seen);
+  });
+
+  it('computes status, run and progress exactly like the document view', async () => {
+    // v1 reviewed (one correction), v2 extracted → 2 pending + 3 carried over.
+    const v1 = await newInvoice();
+    await extract((await claimRun(db, v1.runId, 'w', LEASE))!, 'invoice-001');
+    for (const value of (await getDocument(db, v1.documentId)).version!.values) {
+      await submitReview(
+        db,
+        value.fieldKey === 'vendor_name'
+          ? { valueId: value.id, action: 'correct', value: 'Meridian LLC' }
+          : { valueId: value.id, action: 'approve' },
+      );
+    }
+    const v2 = await addVersion(db, v1.documentId, { bytes: pdf('invoice-001.v2') });
+    await extract((await claimRun(db, v2.runId, 'w', LEASE))!, 'invoice-001.v2', INVOICE_V2);
+    const due = (await getDocument(db, v1.documentId)).version!.values.find(
+      (v) => v.fieldKey === 'due_date',
+    )!;
+    await submitReview(db, { valueId: due.id, action: 'correct', value: '2025-11-20' });
+    // A second document still queued, with no values.
+    const queued = await newInvoice();
+
+    const { documents } = await listDocuments(db);
+    const reviewed = documents.find((d) => d.id === v1.documentId)!;
+    const { versionNo: _v, ...expected } = await getProgress(db, v1.documentId);
+    expect(reviewed).toMatchObject({
+      currentVersionNo: 2,
+      status: 'extracted',
+      run: { status: 'succeeded' },
+    });
+    expect(reviewed.progress).toEqual(expected);
+    expect(reviewed.progress).toEqual({
+      total: 5,
+      pending: 1,
+      approved: 0,
+      corrected: 1,
+      carriedOver: 3,
+      gaps: 0,
+    });
+    expect(documents.find((d) => d.id === queued.documentId)).toMatchObject({
+      status: 'queued',
+      run: { status: 'queued', attempt: 0 },
+      progress: { total: 0, pending: 0 },
+    });
   });
 });

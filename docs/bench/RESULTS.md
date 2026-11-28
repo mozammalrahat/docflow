@@ -167,6 +167,63 @@ restarted once.
 - **Already expected:** the README's "At 10,000 documents" anticipated pagination and a progress
   table. This benchmark gives the numbers and adds the 32,767 hard limit, which wasn't anticipated.
 
+## B3 after the fix — paginated list (branch `fix/list-pagination`)
+
+**Change:**
+- **Keyset pagination:** `GET /documents?limit=&cursor=` (default 50, maximum 200; the UI uses 25)
+  over a new `(created_at DESC, id DESC)` index.
+- **One SQL statement per page:** the latest run and the progress counts are computed per row by
+  `LATERAL` subqueries.
+- **Result:** no values are shipped to the API, and no query binds more than one page's worth of
+  parameters.
+
+Same bench environment and seeding as before. Open-model load at **10× higher rates** than the
+first run (up to 100 rps).
+
+| Documents | Response | First page p50 / p95 | **Last** page p50 / p95 | Postgres time per request | 10 rps p99 | 50 rps p99 | 100 rps p99 | Errors |
+| ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 100 | 11 KiB | 7 / 11 ms | 8 / 15 ms | 1.2 ms | 30 ms | 31 ms | 364 ms¹ | 0 / 3,220 |
+| 1,000 | 11 KiB | 5 / 12 ms | 6 / 8 ms | 0.8 ms | 32 ms | 32 ms | 34 ms | 0 / 3,220 |
+| 10,000 | 11 KiB | 6 / 11 ms | 7 / 19 ms | 0.9 ms | 31 ms | 30 ms | 34 ms | 0 / 3,220 |
+| 50,000 | 11 KiB | 9 / 25 ms | 8 / 19 ms | 0.9 ms | 42 ms | 39 ms | 43 ms | 0 / 3,220 |
+| 100,000 | 11 KiB | 11 / 19 ms | 12 / 13 ms | 1.1 ms | 58 ms | 44 ms | 166 ms | 0 / 3,220 |
+
+¹ One short burst in the first run, while the stack was still warming up; the 1,000-document run at
+the same rate had a p99 of 34 ms.
+
+**Before → after:**
+
+| Documents | p50 before | p50 after | Speed-up | Response size before → after |
+| ---: | ---: | ---: | ---: | --- |
+| 1,000 | 214 ms | 5 ms | ~40× | 456 KiB → 11 KiB |
+| 10,000 | 2,289 ms | 6 ms | ~380× | 4.5 MiB → 11 KiB |
+| ≥ 32,768 | HTTP 500 | 8–11 ms | — | — |
+
+**What changed in each finding**
+
+- **L1, L2:** the cost is now flat in the number of documents. Capacity went from ≈ 4.7 rps
+  (1 k docs) and 0.44 rps (10 k) to **> 100 rps at every size**, the highest rate tested; the
+  measured ceiling is now the test, not the endpoint. The polling arithmetic changes accordingly: at
+  100 rps, about 1,500 idle tabs or about 200 tabs during extraction, at any dataset size.
+- **L3:** fixed. 50 k and 100 k documents answer in about 10 ms; the deepest page costs the same as
+  the first (keyset seek, not `OFFSET`).
+- **Postgres time is about 1 ms per page** at every size. `total` comes from a `count(*)` that
+  is O(N) but stays inside the ~11 ms end-to-end at 100 k. At millions of rows it would move to an
+  estimate or a counter.
+
+**Verification**
+- New db tests:
+  - paging visits every document exactly once, including same-timestamp ties
+  - list progress equals the detail view's progress after carry-over and a correction
+- API tests for cursor paging, invalid cursors and limit bounds.
+- `chaos flushall` pages through the full list (37 → 37 documents, 131 → 131 values).
+- Browser: the pager steps 1–25 → 26–37 → back, with the buttons disabled at the ends.
+
+Raw data: [results/b3-list-paged-100k.json](results/b3-list-paged-100k.json) for 100 k, and
+[results/b3-paged.log](results/b3-paged.log) for 100–50 k. That run's JSON wasn't written: its 100 k
+step hit a client-side `ECONNRESET` on a stale keep-alive connection after the long seeding pause.
+No container restarted and nothing was logged, and a fresh process re-ran 100 k cleanly.
+
 ## Incidental measurements
 
 - **Upload rate:** 60–72 uploads/s sustained while filling backlogs (32 concurrent clients, fixture
@@ -179,8 +236,8 @@ restarted once.
 
 | # | Severity | Finding | Fix | Effort |
 | --- | --- | --- | --- | --- |
-| L3 | **High** | List endpoint fails (500) above 32,767 documents | Pagination + SQL aggregation | ~2 h incl. UI |
-| L1/L2 | **High** at ≥ 1 k docs | List costs ~0.22 ms API CPU per document; ~9 polling tabs saturate the API at 1 k docs, 1 tab at 10 k; saturation slows every endpoint | Same fix, plus a conditional (304) poll | (same) |
+| L3 | ~~High~~ **Fixed** | List endpoint fails (500) above 32,767 documents | Pagination + SQL aggregation (done; 100 k docs → 11 ms) | done |
+| L1/L2 | ~~High~~ **Fixed** | List costs ~0.22 ms API CPU per document; ~9 polling tabs saturate the API at 1 k docs, 1 tab at 10 k; saturation slows every endpoint | Same fix (done; > 100 rps at any size). A conditional 304 poll is no longer needed | done |
 | R1 | Medium | Re-dispatch after a Redis loss is capped at 20 runs/s plus a 30 s wait: 64 % of fleet capacity in B9.2-B; ~42 min for 50 k | Drain mode / batch scaled to fleet / empty-queue detection | ~1 h |
 | P1 | Low | Prisma pool size implicit (host-core dependent) | Set `connection_limit` per deployable | 10 min |
 | ✓ | — | Extraction scales linearly to 128 slots (49 docs/s); no infrastructure bottleneck; capacity is set by the LLM quota | Size workers from the quota; add a rate limiter before scaling out | — |

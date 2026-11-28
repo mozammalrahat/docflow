@@ -46,38 +46,131 @@ const runSelect = {
   finishedAt: true,
 } as const;
 
-export async function listDocuments(db: Db): Promise<DocumentSummary[]> {
-  const docs = await db.document.findMany({
-    orderBy: { createdAt: 'desc' },
-    select: {
-      id: true,
-      type: true,
-      title: true,
-      createdAt: true,
-      updatedAt: true,
-      currentVersion: {
-        select: {
-          versionNo: true,
-          runs: { orderBy: { createdAt: 'desc' }, take: 1, select: runSelect },
-          values: { select: { reviewState: true, reviewCarried: true, isGap: true } },
-        },
+export const DEFAULT_PAGE_SIZE = 50;
+export const MAX_PAGE_SIZE = 200;
+
+/** Position after the last row of a page: newest first, ties broken by id. */
+export interface ListCursor {
+  createdAt: Date;
+  id: string;
+}
+
+export interface DocumentPage {
+  documents: DocumentSummary[];
+  /** Pass back to get the next (older) page; null on the last page. */
+  nextCursor: ListCursor | null;
+  /** All documents, for "showing x–y of N". */
+  total: number;
+}
+
+interface ListRow {
+  id: string;
+  type: string;
+  title: string;
+  created_at: Date;
+  updated_at: Date;
+  version_no: number | null;
+  run_status: RunStatus | null;
+  attempt: number | null;
+  max_attempts: number | null;
+  error_code: string | null;
+  error_message: string | null;
+  model: string | null;
+  started_at: Date | null;
+  finished_at: Date | null;
+  total: number;
+  pending: number;
+  approved: number;
+  corrected: number;
+  carried_over: number;
+  gaps: number;
+}
+
+/**
+ * One page of the review list, newest first, in ONE statement whose cost depends on the page size,
+ * never on how many documents exist:
+ *  - keyset pagination on (created_at, id), served by `documents_created_at_id_idx`, so deep pages
+ *    cost the same as the first (no OFFSET scan);
+ *  - the latest run and the progress counts are computed per row in SQL (LATERAL subqueries over
+ *    indexed lookups), so no values are shipped to the API and no relation-loading query ever
+ *    binds one parameter per document (the old list hit Postgres's 32,767-parameter limit).
+ * Progress buckets match `computeProgress` in @app/core exactly (see the db integration test).
+ */
+export async function listDocuments(
+  db: Db,
+  opts: { limit?: number; cursor?: ListCursor | null } = {},
+): Promise<DocumentPage> {
+  const limit = Math.min(Math.max(1, Math.trunc(opts.limit ?? DEFAULT_PAGE_SIZE)), MAX_PAGE_SIZE);
+  const after = opts.cursor
+    ? Prisma.sql`WHERE (d.created_at, d.id) < (${opts.cursor.createdAt}::timestamptz, ${opts.cursor.id})`
+    : Prisma.empty;
+
+  const [rows, [count]] = await Promise.all([
+    db.$queryRaw<ListRow[]>`
+      SELECT d.id, d.type::text AS type, d.title, d.created_at, d.updated_at, v.version_no,
+             r.status::text AS run_status, r.attempt, r.max_attempts, r.error_code, r.error_message,
+             r.model, r.started_at, r.finished_at,
+             coalesce(p.total, 0)::int        AS total,
+             coalesce(p.pending, 0)::int      AS pending,
+             coalesce(p.approved, 0)::int     AS approved,
+             coalesce(p.corrected, 0)::int    AS corrected,
+             coalesce(p.carried_over, 0)::int AS carried_over,
+             coalesce(p.gaps, 0)::int         AS gaps
+        FROM documents d
+        LEFT JOIN document_versions v ON v.id = d.current_version_id
+        LEFT JOIN LATERAL (
+              SELECT status, attempt, max_attempts, error_code, error_message, model, started_at, finished_at
+                FROM extraction_runs WHERE version_id = v.id
+               ORDER BY created_at DESC LIMIT 1) r ON true
+        LEFT JOIN LATERAL (
+              SELECT count(*) AS total,
+                     count(*) FILTER (WHERE review_state = 'pending')                         AS pending,
+                     count(*) FILTER (WHERE review_state <> 'pending' AND review_carried)     AS carried_over,
+                     count(*) FILTER (WHERE review_state = 'approved' AND NOT review_carried)  AS approved,
+                     count(*) FILTER (WHERE review_state = 'corrected' AND NOT review_carried) AS corrected,
+                     count(*) FILTER (WHERE is_gap)                                           AS gaps
+                FROM extracted_values WHERE version_id = v.id) p ON true
+        ${after}
+       ORDER BY d.created_at DESC, d.id DESC
+       LIMIT ${limit + 1}`,
+    db.$queryRaw<{ n: number }[]>`SELECT count(*)::int AS n FROM documents`,
+  ]);
+
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  return {
+    documents: page.map((r) => ({
+      id: r.id,
+      type: r.type,
+      title: r.title,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+      currentVersionNo: r.version_no,
+      status: r.run_status ? documentStatusFromRun(r.run_status) : 'queued',
+      run: r.run_status
+        ? {
+            status: r.run_status,
+            attempt: r.attempt!,
+            maxAttempts: r.max_attempts!,
+            errorCode: r.error_code,
+            errorMessage: r.error_message,
+            model: r.model,
+            startedAt: r.started_at,
+            finishedAt: r.finished_at,
+          }
+        : null,
+      progress: {
+        total: r.total,
+        pending: r.pending,
+        approved: r.approved,
+        corrected: r.corrected,
+        carriedOver: r.carried_over,
+        gaps: r.gaps,
       },
-    },
-  });
-  return docs.map((d) => {
-    const run = d.currentVersion?.runs[0] ?? null;
-    return {
-      id: d.id,
-      type: d.type,
-      title: d.title,
-      createdAt: d.createdAt,
-      updatedAt: d.updatedAt,
-      currentVersionNo: d.currentVersion?.versionNo ?? null,
-      status: run ? documentStatusFromRun(run.status) : 'queued',
-      run,
-      progress: computeProgress(d.currentVersion?.values ?? []),
-    };
-  });
+    })),
+    nextCursor: rows.length > limit && last ? { createdAt: last.created_at, id: last.id } : null,
+    total: count?.n ?? 0,
+  };
 }
 
 export interface ReviewView {

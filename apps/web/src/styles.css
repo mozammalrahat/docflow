@@ -567,3 +567,9 @@ label {
   opacity: 0.85;
   overflow-wrap: anywhere;
 }
+.pager {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

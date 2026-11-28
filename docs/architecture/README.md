@@ -24,7 +24,7 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | ----------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
 | [R1 — Upload a document](flows/R1-upload-document.md) | `POST /documents`                             | One transaction, response before Redis, dispatch after commit          |
 | [R2 — Upload a version](flows/R2-upload-version.md)   | `POST /documents/:id/versions`                | Dedupe vs new version vs supersede, all under one row lock             |
-| [R3 — List documents](flows/R3-list-documents.md)     | `GET /documents`                              | Derived status, adaptive polling                                       |
+| [R3 — List documents](flows/R3-list-documents.md)     | `GET /documents?limit=&cursor=`              | Keyset pagination, progress in SQL, adaptive polling                   |
 | [R4 — Document detail](flows/R4-get-document.md)      | `GET /documents/:id`, `…/versions/:n`         | How values, quotes, history and previous values are assembled          |
 | [R5 — Original PDF](flows/R5-get-file.md)             | `GET /documents/:id/versions/:n/file`         | Fixed security finding: always served as PDF, never the declared type    |
 | [R6 — Progress](flows/R6-get-progress.md)             | `GET /documents/:id/progress`                 | Exclusive buckets                                                      |

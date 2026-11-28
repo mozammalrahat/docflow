@@ -71,7 +71,7 @@ model Document {
   versions       DocumentVersion[] @relation("DocumentVersions")
   currentVersion DocumentVersion?  @relation("CurrentVersion", fields: [currentVersionId], references: [id])
 
-  @@index([createdAt])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("documents")
 }
 

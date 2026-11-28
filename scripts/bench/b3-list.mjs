@@ -8,12 +8,25 @@
  * extracting), and (3) server-side query time from pg_stat_statements, response size, API memory.
  *
  *   node scripts/bench/b3-list.mjs [sizes…]    # default 100 1000 10000 50000
+ *
+ * Env: LIST_PATH (default /documents — the whole list before pagination, the first page after),
+ *      DEEP=1 also measures the LAST page via its keyset cursor, BENCH_NAME names the result file,
+ *      RATES=1,4,10 overrides the open-model rates.
  */
 import { API, compose, hostInfo, openLoad, quantiles, resetData, saveResult, sleep, sql } from './lib.mjs';
 
 const SIZES = process.argv.slice(2).length ? process.argv.slice(2).map(Number) : [100, 1000, 10000, 50000];
 // Polling rates to test (requests/s). 1 rps ≈ 15 idle tabs, or 2 tabs while something extracts.
-const RATES = [1, 4, 10];
+const RATES = (process.env.RATES ?? '1,4,10').split(',').map(Number);
+const PATH = process.env.LIST_PATH ?? '/documents';
+const NAME = process.env.BENCH_NAME ?? 'b3-list';
+
+/** Cursor for the last page (the deepest keyset seek), built like the API builds it. */
+function lastPageCursor(n, pageSize = 25) {
+  const [[at, id]] = sql(`SELECT to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), id
+      FROM documents ORDER BY created_at DESC, id DESC OFFSET ${Math.max(0, n - pageSize - 1)} LIMIT 1`);
+  return Buffer.from(JSON.stringify([at, id])).toString('base64url');
+}
 
 function seed(n) {
   resetData();
@@ -48,12 +61,13 @@ function apiRssMiB() {
   }
 }
 
-async function sequential(samples) {
+async function sequential(samples, path = PATH) {
   const lat = [];
   let bytes = 0;
   for (let i = 0; i < samples; i++) {
     const t = performance.now();
-    const r = await fetch(`${API}/documents`);
+    const r = await fetch(`${API}${path}`);
+    if (r.status !== 200) throw new Error(`${path} → ${r.status}`);
     bytes = (await r.arrayBuffer()).byteLength;
     lat.push(performance.now() - t);
   }
@@ -65,12 +79,21 @@ for (const n of SIZES) {
   console.log(`▶ ${n} documents`);
   seed(n);
   sql('CREATE EXTENSION IF NOT EXISTS pg_stat_statements; SELECT pg_stat_statements_reset();');
-  await fetch(`${API}/documents`); // warm-up (JIT, connection pool, PG cache)
+  await fetch(`${API}${PATH}`); // warm-up (JIT, connection pool, PG cache)
   const samples = n >= 50_000 ? 5 : n >= 10_000 ? 10 : 30;
   const seq = await sequential(samples);
   console.log(
     `   unloaded: p50 ${seq.latencyMs.p50.toFixed(0)} ms, p95 ${seq.latencyMs.p95.toFixed(0)} ms, ${(seq.bytes / 1024).toFixed(0)} KiB`,
   );
+
+  let deep = null;
+  if (process.env.DEEP) {
+    const path = `${PATH}${PATH.includes('?') ? '&' : '?'}cursor=${lastPageCursor(n)}`;
+    deep = await sequential(samples, path);
+    console.log(
+      `   last page: p50 ${deep.latencyMs.p50.toFixed(0)} ms, p95 ${deep.latencyMs.p95.toFixed(0)} ms, ${(deep.bytes / 1024).toFixed(1)} KiB`,
+    );
+  }
 
   const load = [];
   for (const rate of RATES) {
@@ -80,7 +103,7 @@ for (const n of SIZES) {
       console.log(`   ${rate} rps: skipped (capacity ≈ ${(1000 / seq.latencyMs.p50).toFixed(2)} rps)`);
       continue;
     }
-    const r = await openLoad({ url: `${API}/documents`, rate, durationS: 20, timeoutMs: 60_000 });
+    const r = await openLoad({ url: `${API}${PATH}`, rate, durationS: 20, timeoutMs: 60_000 });
     load.push(r);
     console.log(
       `   ${rate} rps: p50 ${r.latencyMs.p50.toFixed(0)} ms, p95 ${r.latencyMs.p95.toFixed(0)} ms, p99 ${r.latencyMs.p99.toFixed(0)} ms, errors ${r.errors}/${r.requests}`,
@@ -93,11 +116,12 @@ for (const n of SIZES) {
     SELECT coalesce(sum(calls), 0), coalesce(sum(total_exec_time), 0)
       FROM pg_stat_statements WHERE query ILIKE '%extracted_values%' OR query ILIKE '%FROM "public"."documents"%'
          OR query ILIKE '%extraction_runs%' OR query ILIKE '%document_versions%'`);
-  const requests = samples + 1 + load.reduce((a, r) => a + (r.requests ?? 0), 0);
+  const requests = samples * (deep ? 2 : 1) + 1 + load.reduce((a, r) => a + (r.requests ?? 0), 0);
   const res = {
     documents: n,
     responseKiB: +(seq.bytes / 1024).toFixed(1),
     unloaded: seq.latencyMs,
+    lastPage: deep && { latencyMs: deep.latencyMs, responseKiB: +(deep.bytes / 1024).toFixed(1) },
     load,
     dbMsPerRequest: +(Number(dbMs) / requests).toFixed(1),
     statementsPerRequest: +(Number(calls) / requests).toFixed(1),
@@ -108,5 +132,5 @@ for (const n of SIZES) {
   );
   results.push(res);
 }
-saveResult('b3-list', { host: hostInfo(), rates: RATES, results });
+saveResult(NAME, { path: PATH, host: hostInfo(), rates: RATES, results });
 resetData();

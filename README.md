@@ -292,7 +292,8 @@ Cut deliberately:
 - **Rendering the PDF.** The UI shows the parsed text with highlights, which is what evidence is
   validated against. The original PDF is a click away.
 - **OCR.** Scanned PDFs fail with `PDF_NO_TEXT`, a visible, permanent failure.
-- **Pagination, search and filters** on the document list.
+- **Search and filters** on the document list. (Pagination is done: keyset `?limit=&cursor=`, see
+  [docs/bench/RESULTS.md](docs/bench/RESULTS.md).)
 - **Browser end-to-end tests.** The UI logic that can break is unit-tested and the flows are covered by
   API tests and `chaos.mjs`. Next: a Playwright run of "upload v2 → 2 pending".
 - **Deployment.**
@@ -309,9 +310,11 @@ inbox across documents, and metrics on run age, failure codes and LLM cost per d
   prompt. Watch cost per document.
 - **Bigger documents:** page-chunked extraction, with the page number on evidence. Validation via the
   offset map stays linear.
-- **Reads:** cursor pagination; progress counts kept in a `document_progress` row updated in the
-  review/commit transaction instead of a `GROUP BY` per list request; server-side "needs review"
-  filters.
+- **Reads:** the list is already keyset-paginated, with progress aggregated in SQL per page.
+  Benchmarked at ~11 ms per page and > 100 rps at 100,000 documents, where the unpaginated version
+  took 2.3 s at 10 k and failed above 32,767
+  ([docs/bench/RESULTS.md](docs/bench/RESULTS.md)). Next: server-side "needs review" / type / status
+  filters with their own keyset indexes.
 - **Reconciler:** it already scans only active runs via partial indexes; add `SKIP LOCKED` batching
   and a dispatch epoch to avoid per-run Redis lookups.
 - **UI:** SSE or WebSocket push once many reviewers watch large batches.

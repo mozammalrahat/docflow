@@ -153,6 +153,31 @@ describe('GET /documents and /documents/:id', () => {
         progress: expect.objectContaining({ total: 0 }),
       }),
     ]);
+    expect(list).toMatchObject({ total: 1, nextCursor: null });
+  });
+
+  it('pages the list with an opaque cursor and validates paging input', async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 5; i++) ids.push((await upload()).json<C.UploadAccepted>().id);
+
+    const seen: string[] = [];
+    let url = '/documents?limit=2';
+    for (;;) {
+      const page = (await app.inject({ url })).json<C.DocumentList>();
+      expect(page.total).toBe(5);
+      seen.push(...page.documents.map((d) => d.id));
+      if (!page.nextCursor) break;
+      url = `/documents?limit=2&cursor=${encodeURIComponent(page.nextCursor)}`;
+    }
+    expect(seen).toEqual([...ids].reverse()); // newest first, each exactly once
+
+    for (const bad of ['/documents?cursor=not-a-cursor', '/documents?limit=0', '/documents?limit=500']) {
+      const res = await app.inject({ url: bad });
+      expect(res.statusCode, bad).toBe(400);
+    }
+    expect((await app.inject({ url: '/documents?cursor=bm9wZQ' })).json()).toMatchObject({
+      error: { code: 'INVALID_CURSOR' },
+    });
   });
 
   it('returns values beside their evidence with offsets into that version’s text', async () => {

@@ -56,6 +56,19 @@ async function uploadVersion(id, file) {
 
 const doc = async (id) => (await api(`/documents/${id}`)).body;
 
+/** Every document, following the list's cursor pages. */
+async function allDocuments() {
+  const out = [];
+  let cursor = null;
+  do {
+    const page = (await api(`/documents?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`))
+      .body;
+    out.push(...page.documents);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return out;
+}
+
 async function waitFor(id, statuses, timeoutMs = 120_000) {
   const deadline = Date.now() + timeoutMs;
   let last;
@@ -164,7 +177,7 @@ const scenarios = {
 
   /** Postgres down: writes fail cleanly (nothing half-written), readiness says down, all recovers. */
   async 'pg-down'() {
-    const before = (await api('/documents')).body.documents.length;
+    const before = (await allDocuments()).length;
     sh('docker compose stop postgres');
     try {
       const ready = await api('/readyz');
@@ -183,7 +196,7 @@ const scenarios = {
     }
     // Prisma reconnects on its own; wait for readiness rather than restarting anything.
     for (let i = 0; i < 60 && (await api('/readyz')).status !== 200; i++) await sleep(500);
-    const after = (await api('/documents')).body.documents.length;
+    const after = (await allDocuments()).length;
     assert(after === before, `nothing was half-written (${before} → ${after} documents)`);
     const r = await uploadNew('lease', 'lease-excerpt-001', 'Postgres recovered check');
     assert(r.status === 202, 'uploads accepted again');
@@ -194,18 +207,17 @@ const scenarios = {
 
   /** FLUSHALL + full restart loses nothing. */
   async flushall() {
-    const before = (await api('/documents')).body.documents;
+    const before = await allDocuments();
     const count = async () => {
       let n = 0;
-      for (const d of (await api('/documents')).body.documents)
-        n += (await doc(d.id)).version?.values.length ?? 0;
+      for (const d of await allDocuments()) n += (await doc(d.id)).version?.values.length ?? 0;
       return n;
     };
     const valuesBefore = await count();
     sh('docker compose exec -T redis redis-cli FLUSHALL');
     sh('docker compose restart');
     sh('docker compose up -d --wait');
-    const after = (await api('/documents')).body.documents;
+    const after = await allDocuments();
     for (const d of after) await waitFor(d.id, ['extracted', 'failed']);
     const valuesAfter = await count();
     console.log(`   documents ${before.length} → ${after.length}, values ${valuesBefore} → ${valuesAfter}`);

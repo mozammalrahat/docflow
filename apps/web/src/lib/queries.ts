@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DocType, DocumentStatus, ReviewRequest } from '@app/contracts';
 import { api, ApiRequestError } from './api';
 
@@ -20,10 +20,12 @@ export const keys = {
 const retryTransient = (count: number, err: ApiRequestError) =>
   count < 3 && (!(err instanceof ApiRequestError) || err.retryable);
 
-export function useDocuments() {
+/** One page of the list. Polling refreshes only the page on screen, so its cost is O(page size). */
+export function useDocuments(cursor?: string) {
   return useQuery({
-    queryKey: keys.list,
-    queryFn: api.listDocuments,
+    queryKey: [...keys.list, cursor ?? 'first'],
+    queryFn: () => api.listDocuments(cursor),
+    placeholderData: keepPreviousData,
     retry: retryTransient,
     refetchInterval: (q) =>
       q.state.data?.documents.some((d) => isActive(d.status)) ? POLL_MS : IDLE_POLL_MS,

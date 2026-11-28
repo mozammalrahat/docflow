@@ -9,6 +9,7 @@ import {
   getVersionFile,
   listDocuments,
   retryCurrentVersion,
+  type ListCursor,
 } from '@app/db';
 import type { AppDeps } from '../app.js';
 import { HttpError } from '../errors.js';
@@ -16,6 +17,20 @@ import { toDetail, toListItem } from '../serialize.js';
 import { PDF_MIME, readPdfUpload } from '../upload.js';
 
 const IdParams = z.object({ id: z.string().min(1).max(200) });
+
+/** Opaque to clients: base64url of the last row's sort key (created_at, id). */
+const encodeCursor = (c: ListCursor) =>
+  Buffer.from(JSON.stringify([c.createdAt.toISOString(), c.id])).toString('base64url');
+
+const CursorShape = z.tuple([z.iso.datetime(), z.string().min(1).max(200)]);
+function decodeCursor(raw: string): ListCursor {
+  try {
+    const [at, id] = CursorShape.parse(JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')));
+    return { createdAt: new Date(at), id };
+  } catch {
+    throw new HttpError(400, 'INVALID_CURSOR', 'The cursor is not valid; start again without one');
+  }
+}
 const VersionParams = IdParams.extend({ versionNo: z.coerce.number().int().positive() });
 
 export function documentRoutes(app: FastifyInstance, deps: AppDeps): void {
@@ -65,9 +80,19 @@ export function documentRoutes(app: FastifyInstance, deps: AppDeps): void {
     return reply.status(created.deduplicated ? 200 : 202).send(res);
   });
 
-  app.get('/documents', async (): Promise<C.DocumentList> => ({
-    documents: (await listDocuments(db)).map(toListItem),
-  }));
+  /** One page of the review list (`?limit=` 1–200, default 50; `?cursor=` from the previous page). */
+  app.get('/documents', async (req): Promise<C.DocumentList> => {
+    const q = C.DocumentListQuery.parse(req.query);
+    const page = await listDocuments(db, {
+      limit: q.limit,
+      cursor: q.cursor ? decodeCursor(q.cursor) : null,
+    });
+    return {
+      documents: page.documents.map(toListItem),
+      nextCursor: page.nextCursor && encodeCursor(page.nextCursor),
+      total: page.total,
+    };
+  });
 
   app.get('/documents/:id', async (req): Promise<C.DocumentDetail> => {
     const { id } = IdParams.parse(req.params);
