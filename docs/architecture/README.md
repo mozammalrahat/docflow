@@ -59,7 +59,7 @@ Measurements are from 2026-11-28 with real Gemini.
 | [F4 — New version mid-extraction](failures/F4-superseded-mid-run.md) | `supersede` | `supersededRuns: 1`, v1 superseded, v2 extracted              |
 | [F5 — LLM and parsing errors](failures/F5-llm-errors.md)        | —                | integration tests with a fake provider                        |
 | [F6 — Duplicates and races](failures/F6-duplicate-delivery.md)  | (asserted inside `kill-worker`, `flushall`) | no duplicate values in any run              |
-| [F7 — Postgres down](failures/F7-postgres-down.md)              | `pg-down`        | readiness `503`, upload `500` (nothing written), recovered without restarts |
+| [F7 — Postgres down](failures/F7-postgres-down.md)              | `pg-down`        | readiness `503`, upload `503` (nothing written), recovered without restarts |
 
 ## Cross-cutting views
 
@@ -165,11 +165,13 @@ own commit and is marked "Fixed" below.
 7. **Open — ambiguous quotes highlight their first occurrence.** The number of matches is computed
    but not stored or shown; fixing it needs a new column. See [B3](flows/B3-evidence-validation.md).
 8. **Fixed — Postgres outages were not tested.** New chaos scenario `pg-down`: readiness `503`,
-   liveness `200`, upload `500` with nothing written, then everything recovers without restarting
+   liveness `200`, upload `503 DATABASE_UNAVAILABLE` with nothing written, then everything recovers without restarting
    any app container. See [F7](failures/F7-postgres-down.md).
-9. **Partly fixed — development-only exposure.** Postgres, Redis and the API port are now published
-   on `127.0.0.1` only, so they aren't reachable from the network. The `app`/`app` credentials
-   remain local-development defaults; a deployment must use real secrets.
+9. **Partly fixed — development-only exposure.** Only the UI port (8080, or `WEB_PORT`) is
+   published. Postgres, Redis and the API stay on the compose network, so nothing clashes with a
+   reviewer's own services; `docker-compose.dev.yml` publishes them on `127.0.0.1` for local
+   development. The `app`/`app` credentials remain local-development defaults; a deployment must use
+   real secrets.
 10. **Fixed — the `db` integration tests wiped the local stack.** They truncated the default schema,
     the same one the running stack uses, so `pnpm test:integration` with the README's
     `DATABASE_URL` deleted all documents and reviews (found when `pg-down` counted 3 documents

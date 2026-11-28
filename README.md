@@ -21,12 +21,18 @@ docker compose up
 ```
 
 Open **http://localhost:8080**. Compose starts Postgres, Redis, a one-shot `migrate` container
-(migrations + seed of version 1 of the three fixtures), the API on `:3000`, **two** worker replicas,
-and nginx serving the UI (which proxies `/api` to the API).
+(migrations + seed of version 1 of the three fixtures), the API, **two** worker replicas, and nginx
+serving the UI (which proxies `/api` to the API). Only port **8080** is published, so nothing clashes
+with a Postgres, Redis or dev server you already run; if 8080 itself is taken, use
+`WEB_PORT=8081 docker compose up`.
 
-Without a `GEMINI_API_KEY` everything still starts; extractions end `failed: LLM_NOT_CONFIGURED`,
-which is a decent demo of failure-as-a-state. Add the key, `docker compose up -d worker`, and click
-**Retry**.
+> **Extraction uses Google Gemini.** If you don't have a key, a free one takes about a minute: sign
+> in at [aistudio.google.com/apikey](https://aistudio.google.com/apikey), click **Create API key**,
+> and paste it into `.env` as `GEMINI_API_KEY=…`. The free tier is far more than the sample documents
+> need (one call of ~700 input tokens per document).
+
+Without a key everything still starts; extractions end `failed: LLM_NOT_CONFIGURED`, which is a
+decent demo of failure-as-a-state. Add the key, run `docker compose up -d worker`, and click **Retry**.
 
 **What to click first**
 
@@ -42,21 +48,22 @@ which is a decent demo of failure-as-a-state. Add the key, `docker compose up -d
 **Break it on purpose.** `node scripts/chaos.mjs` runs the brief's failure scenarios against the
 running stack and asserts the outcome (or name some: `node scripts/chaos.mjs kill-worker flushall`):
 
-| Scenario       | What it does                                        | Asserts                                                                   |
-| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------- |
-| reextract      | approve v1 of the invoice, upload v2                | exactly `due_date`, `total_amount` pending; 3 carried over                |
-| instant-upload | time `POST /documents`                              | `202 queued` in < 1 s                                                     |
-| supersede      | upload v2 while v1 is still extracting              | v1 superseded, v2 extracted                                               |
-| kill-worker    | `docker compose kill worker` (SIGKILL) mid-LLM-call | completes after restart, no duplicate values                              |
-| redis-down     | stop Redis, upload, start Redis                     | upload still `202`; extracted after Redis returns                         |
-| pg-down        | stop Postgres, upload, start Postgres, upload again | readiness `503`; upload `500`, nothing written; recovers without restarts |
-| flushall       | `FLUSHALL` + `docker compose restart`               | same documents, same values, nothing stuck                                |
+| Scenario       | What it does                                        | Asserts                                                                               |
+| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| reextract      | approve v1 of the invoice, upload v2                | exactly `due_date`, `total_amount` pending; 3 carried over                            |
+| instant-upload | time `POST /documents`                              | `202 queued` in < 1 s                                                                 |
+| supersede      | upload v2 while v1 is still extracting              | v1 superseded, v2 extracted                                                           |
+| kill-worker    | `docker compose kill worker` (SIGKILL) mid-LLM-call | completes after restart, no duplicate values                                          |
+| redis-down     | stop Redis, upload, start Redis                     | upload still `202`; extracted after Redis returns                                     |
+| pg-down        | stop Postgres, upload, start Postgres, upload again | readiness `503`; upload `503` (retryable), nothing written; recovers without restarts |
+| flushall       | `FLUSHALL` + `docker compose restart`               | same documents, same values, nothing stuck                                            |
 
 **Develop without Docker for the apps**
 
 ```sh
 pnpm install && pnpm build
-docker compose up -d postgres redis migrate
+# docker-compose.dev.yml publishes Postgres, Redis and the API on localhost for local work
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis migrate
 export DATABASE_URL=postgres://app:app@localhost:5432/app REDIS_URL=redis://localhost:6379
 export GEMINI_API_KEY=...                  # the apps don't read .env themselves
 pnpm dev                                   # api :3000, worker, web :5173 (Vite proxies /api)
@@ -172,16 +179,16 @@ reconciler (in every worker, PG advisory lock so one runs at a time, every 10 s)
 
 What happens when something fails:
 
-| Failure                                             | Outcome                                                                                                                                                                                                        |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Redis down during upload                            | The upload commits to Postgres and returns `202`; the enqueue times out in the background. The reconciler dispatches the run once Redis is back. `/readyz` reports `degraded`, not down.                       |
-| `FLUSHALL`                                          | All jobs vanish. Queued runs are re-dispatched by the reconciler; an in-flight run either finishes (its commit is fenced in Postgres, not Redis) or its lease expires and it is re-queued.                     |
-| Worker killed mid-extraction (SIGKILL)              | Its lease expires after 60 s; the reconciler re-queues the run; another worker claims it with a higher `attempt`. If the dead worker were somehow still alive, its commit would fail the fence check.          |
-| `docker compose restart` (SIGTERM)                  | Workers stop taking jobs and get a 20 s grace period to finish; anything still running is aborted and **released** back to `queued` without spending an attempt, so it is picked up as soon as workers return. |
-| Same job delivered twice                            | The second claim matches no `queued` row and is skipped. Even a racing commit hits `UNIQUE (version_id, field_key)` and the one-succeeded-run index.                                                           |
-| LLM 429 / 5xx / timeout                             | Retryable: the attempt is recorded and the run goes back to `queued` with backoff, up to `max_attempts` (3). Then `failed`.                                                                                    |
-| LLM 400 / auth / blocked / bad JSON, unreadable PDF | Permanent: the run is `failed` immediately with an error code the UI shows; **Retry** creates a new run.                                                                                                       |
-| Postgres down                                       | The API returns 5xx and `/readyz` fails; workers can't claim or commit, so nothing is half-written. BullMQ retries the job; the reconciler covers anything lost meanwhile.                                     |
+| Failure                                             | Outcome                                                                                                                                                                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Redis down during upload                            | The upload commits to Postgres and returns `202`; the enqueue times out in the background. The reconciler dispatches the run once Redis is back. `/readyz` reports `degraded`, not down.                                       |
+| `FLUSHALL`                                          | All jobs vanish. Queued runs are re-dispatched by the reconciler; an in-flight run either finishes (its commit is fenced in Postgres, not Redis) or its lease expires and it is re-queued.                                     |
+| Worker killed mid-extraction (SIGKILL)              | Its lease expires after 60 s; the reconciler re-queues the run; another worker claims it with a higher `attempt`. If the dead worker were somehow still alive, its commit would fail the fence check.                          |
+| `docker compose restart` (SIGTERM)                  | Workers stop taking jobs and get a 20 s grace period to finish; anything still running is aborted and **released** back to `queued` without spending an attempt, so it is picked up as soon as workers return.                 |
+| Same job delivered twice                            | The second claim matches no `queued` row and is skipped. Even a racing commit hits `UNIQUE (version_id, field_key)` and the one-succeeded-run index.                                                                           |
+| LLM 429 / 5xx / timeout                             | Retryable: the attempt is recorded and the run goes back to `queued` with backoff, up to `max_attempts` (3). Then `failed`.                                                                                                    |
+| LLM 400 / auth / blocked / bad JSON, unreadable PDF | Permanent: the run is `failed` immediately with an error code the UI shows; **Retry** creates a new run.                                                                                                                       |
+| Postgres down                                       | The API answers `503 DATABASE_UNAVAILABLE` (retryable, nothing written) and `/readyz` fails; workers can't claim or commit, so nothing is half-written. BullMQ retries the job; the reconciler covers anything lost meanwhile. |
 
 The invariant: a run is never `extracting` without a live lease, and an expired lease always turns
 into `queued` or `failed`. So no document can be stuck in `extracting`.
@@ -267,11 +274,11 @@ What's most likely to break, roughly in order:
   normalisation, and the carry-over rule on the real v1/v2 invoice text: exactly two changed, the
   shifted text and the repeated date don't fool it, and corrections carry.
 - **`db` (integration, real Postgres):** claim races, fencing, lease expiry, double commit blocked by
-  constraints, supersede, dedupe, idempotent review replay, review on an old version rejected,
-  reconciler behaviour.
+  constraints, supersede, dedupe, idempotent review replay, reconciler behaviour.
 - **`worker` (integration, Postgres + Redis, fake LLM):** retryable vs permanent failures, attempt
   exhaustion, lost lease aborts without writing, graceful release, FLUSHALL recovery.
-- **`api` (integration):** every endpoint and error code, multipart and PDF sniffing, 202-before-work.
+- **`api` (integration):** every endpoint and error code, multipart and PDF sniffing, 202-before-work,
+  review on an old version rejected (`409 VERSION_NOT_CURRENT`).
 - **`extraction`:** PDF text snapshot, Gemini response parsing and error classification.
 - **`web`:** review ordering and overlapping highlight segments.
 - **`scripts/chaos.mjs`:** the brief's failure scenarios against the real stack and real LLM.
