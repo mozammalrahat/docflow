@@ -42,7 +42,11 @@ export async function reconcileOnce(deps: ReconcilerDeps): Promise<{ dispatched:
 }
 
 /** Run reconcileOnce now and then every `intervalMs`, never overlapping, never throwing. */
-export function startReconciler(deps: ReconcilerDeps, intervalMs: number): { stop: () => Promise<void> } {
+export function startReconciler(
+  deps: ReconcilerDeps,
+  intervalMs: number,
+  onRound?: () => void,
+): { stop: () => Promise<void> } {
   let stopped = false;
   let timer: NodeJS.Timeout | undefined;
   let current: Promise<unknown> = Promise.resolve();
@@ -52,6 +56,9 @@ export function startReconciler(deps: ReconcilerDeps, intervalMs: number): { sto
     current = reconcileOnce(deps)
       .catch((err: unknown) => deps.log.error({ err }, 'reconcile round failed'))
       .finally(() => {
+        // Liveness signal: a round finished (even a failed one), so the event loop and this loop
+        // are alive. A hung worker stops calling this and its health check goes stale.
+        onRound?.();
         if (!stopped) timer = setTimeout(tick, intervalMs);
       });
   };

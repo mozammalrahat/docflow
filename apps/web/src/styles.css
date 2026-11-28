@@ -556,3 +556,8 @@ label {
     position: static;
   }
 }
+.gap-detail {
+  margin-top: 4px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}

@@ -81,16 +81,8 @@ export function ValueCard({ value: v, documentId, readOnly, selected, onSelect }
         <div className="gap">
           <div className="gap-title">No verified value</div>
           <div className="small">{gapLabel(v.gapReason)}</div>
-          {v.rawValue && (
-            <div className="small muted">
-              Model suggested: <code>{v.rawValue}</code>
-            </div>
-          )}
-          {v.evidence && (
-            <div className="small muted">
-              Unverified quote: <q>{v.evidence}</q>
-            </div>
-          )}
+          {/* The specifics: the model's own explanation, or the quote that failed verification. */}
+          {v.gapDetail && <div className="small muted gap-detail">{v.gapDetail}</div>}
           {v.reviewState === 'corrected' && (
             <div className="value-main">
               <span title={v.effectiveValue ?? ''}>{displayValue(v.fieldType, v.effectiveValue)}</span>

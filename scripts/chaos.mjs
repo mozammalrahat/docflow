@@ -6,7 +6,7 @@
  *   node scripts/chaos.mjs             # all scenarios
  *   node scripts/chaos.mjs reextract kill-worker   # selected scenarios
  *
- * Scenarios: reextract, instant-upload, supersede, kill-worker, redis-down, flushall
+ * Scenarios: reextract, instant-upload, supersede, kill-worker, redis-down, pg-down, flushall
  */
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -160,6 +160,33 @@ const scenarios = {
     } finally {
       sh('docker compose start redis');
     }
+  },
+
+  /** Postgres down: writes fail cleanly (nothing half-written), readiness says down, all recovers. */
+  async 'pg-down'() {
+    const before = (await api('/documents')).body.documents.length;
+    sh('docker compose stop postgres');
+    try {
+      const ready = await api('/readyz');
+      console.log(`   readyz with Postgres down: ${ready.status} ${JSON.stringify(ready.body.checks)}`);
+      assert(ready.status === 503 && ready.body.status === 'down', 'readiness reports down');
+      const live = await api('/healthz');
+      assert(live.status === 200, 'liveness stays up (no restart storm)');
+      const up = await uploadNew('lease', 'lease-excerpt-001', 'Postgres down check');
+      console.log(`   upload with Postgres down → ${up.status} ${up.body?.error?.code ?? ''}`);
+      assert(up.status === 500, 'upload refused while the system of record is down');
+    } finally {
+      sh('docker compose start postgres');
+    }
+    // Prisma reconnects on its own; wait for readiness rather than restarting anything.
+    for (let i = 0; i < 60 && (await api('/readyz')).status !== 200; i++) await sleep(500);
+    const after = (await api('/documents')).body.documents.length;
+    assert(after === before, `nothing was half-written (${before} → ${after} documents)`);
+    const r = await uploadNew('lease', 'lease-excerpt-001', 'Postgres recovered check');
+    assert(r.status === 202, 'uploads accepted again');
+    const d = await waitFor(r.body.id, ['extracted', 'failed'], 120_000);
+    console.log(`   after Postgres returned: documents ${before} → ${after}, new upload ${d.status}`);
+    assert(d.status === 'extracted', 'extraction works again without restarting api or workers');
   },
 
   /** FLUSHALL + full restart loses nothing. */

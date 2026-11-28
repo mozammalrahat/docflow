@@ -17,7 +17,8 @@ services:
     image: postgres:17-alpine
     environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app }
     volumes: [pgdata:/var/lib/postgresql/data]
-    ports: ['5432:5432']
+    # Published for local tooling only, and only on loopback: never reachable from the network.
+    ports: ['127.0.0.1:5432:5432']
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U app -d app']
       interval: 2s
@@ -30,7 +31,7 @@ services:
     # AOF is cheap insurance, but nothing depends on it: the system must survive FLUSHALL.
     # noeviction is required by BullMQ (evicted keys would silently drop jobs).
     command: ['redis-server', '--appendonly', 'yes', '--maxmemory-policy', 'noeviction']
-    ports: ['6379:6379']
+    ports: ['127.0.0.1:6379:6379']
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 2s
@@ -53,7 +54,7 @@ services:
     environment:
       <<: *node-env
       PORT: '3000'
-    ports: ['3000:3000']
+    ports: ['127.0.0.1:3000:3000']
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/healthz']
       interval: 5s
@@ -69,6 +70,17 @@ services:
     # Two replicas from day one: concurrency safety is proven, not assumed.
     deploy: { replicas: 2 }
     stop_grace_period: 30s
+    # Liveness: the reconciler touches this file every round (10 s). Stale for 60 s ⇒ hung worker.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "process.exit(Date.now() - require('fs').statSync('/tmp/worker-alive').mtimeMs < 60000 ? 0 : 1)"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
   web:
     build: { context: ., dockerfile: docker/Dockerfile, target: web, args: { APP: '@app/web' } }

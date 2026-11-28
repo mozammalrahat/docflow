@@ -38,9 +38,6 @@ importers:
       '@app/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@app/core':
-        specifier: workspace:*
-        version: link:../../packages/core
       '@app/db':
         specifier: workspace:^
         version: link:../../packages/db
@@ -60,6 +57,9 @@ importers:
         specifier: ^4.1.12
         version: 4.6.7
     devDependencies:
+      '@app/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       ioredis:
         specifier: ^5
         version: 5.11.1

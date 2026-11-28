@@ -14,6 +14,8 @@ const Env = z.object({
   DISPATCH_AFTER_MS: z.coerce.number().int().positive().default(30_000),
   SHUTDOWN_GRACE_MS: z.coerce.number().int().positive().default(20_000),
   LOG_LEVEL: z.string().default('info'),
+  /** Touched after every reconcile round; the container health check reads its age. */
+  HEALTH_FILE: z.string().default('/tmp/worker-alive'),
 });
 
 export type WorkerConfig = z.infer<typeof Env> & { workerId: string };

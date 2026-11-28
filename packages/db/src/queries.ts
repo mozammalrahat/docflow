@@ -6,7 +6,7 @@ import {
   type Progress,
   type RunStatus,
 } from '@app/core';
-import type { Db } from './client.js';
+import { Prisma, type Db, type Tx } from './client.js';
 import { NotFoundError } from './errors.js';
 
 /** Status of one version: its latest run's status (`superseded` is visible on history). */
@@ -157,7 +157,20 @@ const reviewSelect = {
   createdAt: true,
 } as const;
 
-export async function getDocument(db: Db, documentId: string, versionNo?: number): Promise<DocumentDetail> {
+/**
+ * The document, its version list and one version's full view, read from ONE snapshot
+ * (REPEATABLE READ), so a version committed mid-request can't make the response disagree with
+ * itself (e.g. `version` describing a version that `versions` doesn't list yet).
+ */
+export function getDocument(db: Db, documentId: string, versionNo?: number): Promise<DocumentDetail> {
+  return db.$transaction((t) => readDocument(t, documentId, versionNo), {
+    isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+    maxWait: 5_000,
+    timeout: 15_000,
+  });
+}
+
+async function readDocument(db: Tx, documentId: string, versionNo?: number): Promise<DocumentDetail> {
   const doc = await db.document.findUnique({
     where: { id: documentId },
     select: {
@@ -203,7 +216,7 @@ export async function getDocument(db: Db, documentId: string, versionNo?: number
   };
 }
 
-async function getVersionView(db: Db, versionId: string, isCurrent: boolean): Promise<VersionView> {
+async function getVersionView(db: Tx, versionId: string, isCurrent: boolean): Promise<VersionView> {
   const v = await db.documentVersion.findUniqueOrThrow({
     where: { id: versionId },
     select: {

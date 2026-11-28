@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import { Worker } from 'bullmq';
 import { pino } from 'pino';
 import { createDb } from '@app/db';
@@ -58,9 +59,17 @@ const worker = new Worker(
 worker.on('error', (err) => log.warn({ err: err.message }, 'worker connection error'));
 worker.on('failed', (job, err) => log.debug({ jobId: job?.id, err: err.message }, 'job attempt failed'));
 
+// Liveness file for the container health check (docker-compose.yml): touched after every
+// reconcile round. Stale for longer than the check allows means the worker is hung.
+const touchHealthFile = () =>
+  void writeFile(config.HEALTH_FILE, String(Date.now())).catch((err: unknown) =>
+    log.warn({ err }, 'could not write health file'),
+  );
+
 const reconciler = startReconciler(
   { db, queue, log, dispatchAfterMs: config.DISPATCH_AFTER_MS, batchSize: 200 },
   config.RECONCILE_INTERVAL_MS,
+  touchHealthFile,
 );
 
 // Closers run in reverse order: stop discovering work, drain/hand back jobs, then disconnect.
