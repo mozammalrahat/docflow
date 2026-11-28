@@ -1,7 +1,7 @@
 # R7 — `POST /documents/:id/retry`: retry a failed extraction
 
 **Trigger:** **Retry** on a failed row in the list, or "Retry extraction" on the document page.
-**Entry point:** [apps/api/src/routes/documents.ts:99](../../../apps/api/src/routes/documents.ts#L99).
+**Entry point:** [apps/api/src/routes/documents.ts:104](../../../apps/api/src/routes/documents.ts#L104).
 
 **The point of this flow:** failure is a state, and leaving it is an explicit, audited action. A
 retry never reopens the failed run; it creates a new one, so the failed attempt, its error and its
@@ -65,7 +65,7 @@ sequenceDiagram
 
 ## Code
 
-- Route: [apps/api/src/routes/documents.ts:99](../../../apps/api/src/routes/documents.ts#L99)
+- Route: [apps/api/src/routes/documents.ts:104](../../../apps/api/src/routes/documents.ts#L104)
 - Transaction: [packages/db/src/documents.ts:99](../../../packages/db/src/documents.ts#L99) (`retryCurrentVersion`)
 - UI: [apps/web/src/pages/DocumentsPage.tsx](../../../apps/web/src/pages/DocumentsPage.tsx), [apps/web/src/pages/DocumentPage.tsx](../../../apps/web/src/pages/DocumentPage.tsx), `useRetry` in [apps/web/src/lib/queries.ts](../../../apps/web/src/lib/queries.ts)
 

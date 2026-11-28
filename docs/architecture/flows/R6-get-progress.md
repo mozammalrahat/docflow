@@ -2,7 +2,7 @@
 
 **Trigger:** API clients and integrations. The UI doesn't call it (it gets the same counts inside
 R3 and R4), but the brief requires the endpoint. **Entry point:**
-[apps/api/src/routes/documents.ts:93](../../../apps/api/src/routes/documents.ts#L93).
+[apps/api/src/routes/documents.ts:98](../../../apps/api/src/routes/documents.ts#L98).
 
 ```mermaid
 sequenceDiagram
@@ -44,7 +44,7 @@ While the current version is still extracting it has no values, so every count i
 
 ## Code
 
-- Route: [apps/api/src/routes/documents.ts:93](../../../apps/api/src/routes/documents.ts#L93)
+- Route: [apps/api/src/routes/documents.ts:98](../../../apps/api/src/routes/documents.ts#L98)
 - Query: [packages/db/src/queries.ts:282](../../../packages/db/src/queries.ts#L282) (`getProgress`)
 - Buckets: [packages/core/src/review.ts](../../../packages/core/src/review.ts) (`computeProgress`)
 

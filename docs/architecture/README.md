@@ -14,7 +14,7 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | What is stored, and which constraint protects which promise | [04 — Data model](04-data-model.md)                          |
 | Every status a run, document, version and value can be in   | [05 — State machines](05-state-machines.md)                  |
 | Each HTTP request, step by step                             | [Request flows](#request-flows) below                        |
-| Workers, reconciler, startup and shutdown                   | `flows/B1`–`B7`, `U1`–`U2` _(phase C)_                       |
+| Workers, reconciler, startup and shutdown                   | [Background and UI flows](#background-and-ui-flows) below    |
 | What happens when something breaks                          | `failures/F1`–`F7` _(phase D)_                               |
 | All locks, timeouts, invariants and decisions in one place  | `cross-cutting/X1`–`X5` _(phase E)_                          |
 
@@ -31,6 +31,20 @@ differ, these documents follow the code. The plan for this folder is in [PLAN.md
 | [R7 — Retry](flows/R7-retry.md)                       | `POST /documents/:id/retry`                   | New run, history kept                                                  |
 | [R8 — Review a value](flows/R8-review-value.md)       | `POST /values/:id/review`                     | Idempotency, current-version check, lock interplay with uploads        |
 | [R9 — Health](flows/R9-health.md)                     | `GET /healthz`, `GET /readyz`                 | Redis down is "degraded", not "down"                                   |
+
+## Background and UI flows
+
+| Flow                                                                  | What it covers                                                                  |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [B1 — Dispatch](flows/B1-dispatch.md)                                 | Idempotent jobs (job id = run id), two retry counters and which one decides     |
+| [B2 — Process a run](flows/B2-process-run.md)                         | Claim, heartbeat, parse once, Gemini, validate, fenced one-transaction commit   |
+| [B3 — Evidence validation](flows/B3-evidence-validation.md)           | The hallucination defence: every gap reason, what "verbatim" means, offsets     |
+| [B4 — Carry-over](flows/B4-carry-over.md)                             | Baseline choice, the "unchanged" rule, the fixture field by field               |
+| [B5 — Reconciler](flows/B5-reconciler.md)                             | Leader per round, dead leases, re-dispatch; recovery time per situation         |
+| [B6 — Graceful shutdown](flows/B6-shutdown.md)                        | Grace, abort, release without spending an attempt; the timing budget            |
+| [B7 — Startup, migrate, seed](flows/B7-startup-migrate-seed.md)       | Health gates, idempotent seed, first extraction via the reconciler              |
+| [U1 — UI polling](flows/U1-ui-polling.md)                             | Adaptive intervals, cache invalidation per action                               |
+| [U2 — Reviewer journey](flows/U2-reviewer-journey.md)                 | v1 review → v2 upload → exactly 2 values to re-review, across every component   |
 
 ## The one rule
 
@@ -121,5 +135,11 @@ documentation commit:
 5. **The root README overstated review timing.** It said a review made while v2 is extracting is
    carried over; in fact v1 stops being reviewable the moment v2 is uploaded. Corrected in the README
    alongside this documentation (see [R8](flows/R8-review-value.md)).
-6. **Development-only exposure.** Postgres (5432) and Redis (6379) are published to the host and
+6. **Recovery after a SIGKILLed worker takes a lease length.** BullMQ's stall check re-delivers the
+   job sooner, but the run's lease is still live, so that delivery is skipped; the reconciler
+   recovers the run once the 60 s lease expires (≤ 70 s). Correct, just not faster. See
+   [B2](flows/B2-process-run.md) and [B5](flows/B5-reconciler.md).
+7. **Ambiguous quotes highlight their first occurrence.** The number of matches is computed but not
+   stored or shown. See [B3](flows/B3-evidence-validation.md).
+8. **Development-only exposure.** Postgres (5432) and Redis (6379) are published to the host and
    use `app`/`app` credentials. Fine for a local stack; a deployment must not do this.
