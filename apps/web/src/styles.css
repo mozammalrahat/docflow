@@ -561,3 +561,9 @@ label {
   font-style: italic;
   overflow-wrap: anywhere;
 }
+.previous-review,
+.previous-quote {
+  margin-top: 2px;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}

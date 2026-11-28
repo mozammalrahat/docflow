@@ -220,20 +220,38 @@ function PreviousLine({ v }: { v: ExtractedValue }) {
   const p = v.previous!;
   const prevShown =
     p.isGap && p.effectiveValue === null ? 'no value' : displayValue(v.fieldType, p.effectiveValue);
-  const how =
-    p.review?.action === 'correct'
-      ? 'corrected by reviewer'
-      : p.review?.action === 'approve'
-        ? 'approved'
-        : 'not reviewed';
+  const r = p.review;
+  const extracted = p.isGap ? 'no value' : displayValue(v.fieldType, p.value);
+  const how = !r
+    ? 'not reviewed'
+    : r.action === 'correct'
+      ? `corrected from ${extracted}`
+      : p.isGap
+        ? 'confirmed missing'
+        : 'approved';
+  const by = r && (r.source === 'carry_over' ? 'carried over from an earlier version' : `by ${r.reviewer}`);
   return (
     <div className="previous small">
-      In v{p.versionNo}: <strong>{prevShown}</strong> <span className="muted">({how})</span>
+      <div>
+        In v{p.versionNo}: <strong>{prevShown}</strong> <span>({how})</span>
+      </div>
+      {r && (
+        <div className="previous-review" title={new Date(r.createdAt).toLocaleString()}>
+          Reviewed {by}
+          {r.note && (
+            <>
+              {' '}
+              — note: <em>{r.note}</em>
+            </>
+          )}
+        </div>
+      )}
       {p.evidence && p.evidence !== v.evidence && (
-        <div className="muted">
+        <div className="previous-quote">
           was quoted as <q>{p.evidence}</q>
         </div>
       )}
+      {p.isGap && p.gapReason && <div className="previous-quote">was a gap: {gapLabel(p.gapReason)}</div>}
     </div>
   );
 }
