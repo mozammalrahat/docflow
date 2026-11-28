@@ -7,6 +7,12 @@ didn't change carry over; only what changed goes back to the reviewer.
 The original brief is in [docs/ASSIGNMENT.md](docs/ASSIGNMENT.md); the full design notes, including
 the requirement-by-requirement reverse check, are in [docs/PLAN.md](docs/PLAN.md).
 
+**Architecture:** [docs/architecture](docs/architecture/README.md) documents the system as built,
+with diagrams: containers and modules, the data model and state machines, every HTTP request and
+background process step by step (what each step reads, writes and locks, and what happens if it
+fails), failure timelines backed by `scripts/chaos.mjs`, and cross-cutting views of locks, timeouts,
+invariants, decision records and the 10,000-document target.
+
 ## Run it
 
 ```sh

@@ -133,7 +133,7 @@ extra, overlapping count:
 ## 4. Change kind (set once, at commit)
 
 `change_kind` records what carry-over decided for each value of a new version; it never changes
-afterwards. The rule itself is diagrammed in `flows/B4-carry-over.md` (phase C).
+afterwards. The rule itself is diagrammed in [B4 — Carry-over](flows/B4-carry-over.md).
 
 | `change_kind` | Meaning                                                                                 | Review state at commit                                  |
 | ------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------- |

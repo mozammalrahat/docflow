@@ -137,8 +137,8 @@ happens if that step fails.
 
 ## Findings while documenting
 
-Things noticed while checking the diagrams against the code. Recorded here, not fixed in a
-documentation commit:
+Things noticed while checking the diagrams against the code. Recorded here; any fix lands in its
+own commit and is marked "Fixed" below.
 
 1. **The worker has no health check.** The compose file defines one for postgres, redis and api,
    but not for the worker, so `docker compose ps` shows a hung worker as healthy. The reconciler

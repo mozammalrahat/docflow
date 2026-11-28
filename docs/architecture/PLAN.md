@@ -1,5 +1,11 @@
 # Architecture documentation — plan
 
+> **Status: complete.** All six phases are done. The documents are indexed in [README.md](README.md).
+> Final verification (phase F): 52 diagrams across 37 files render with Mermaid CLI; 192 links,
+> anchors and line references resolve; 110 test names cited in the docs exist in the test suites.
+> One finding (stored XSS via the original-PDF endpoint) was fixed in its own commit during the work;
+> the rest are listed in the index.
+
 Goal: a reader with no context can follow **every request and every background process** from the
 browser click to the database row and back, see **what happens at each step**, which **transaction
 and lock** it runs under, and **what happens if that step fails**. The documentation describes the
